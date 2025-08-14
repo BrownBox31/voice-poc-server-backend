@@ -77,10 +77,15 @@ export class ChecklistController {
    * @param modelId
    * @QueryParam view
    */
+  // @CheckPolicies((ability) => ability.can(Action.read, Subjects.Checklist))
+  // @Get(':modelId')
+  // findOne(@Param('modelId') modelId: string, @Query('view') view: string) {
+  //   return this.checklistService.findOne(+modelId, view);
+  // }
   @CheckPolicies((ability) => ability.can(Action.read, Subjects.Checklist))
-  @Get(':modelId')
-  findOne(@Param('modelId') modelId: string, @Query('view') view: string) {
-    return this.checklistService.findOne(+modelId, view);
+  @Get(':vin')
+  findOne(@Param('vin') vin: string, @Query('view') view: string) {
+    return this.checklistService.findOne(vin, view);
   }
 
   /**

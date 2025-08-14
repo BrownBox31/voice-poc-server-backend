@@ -14,6 +14,7 @@ import { Request as ExpressRequest } from 'express';
  */
 import { ViewDirection } from '@prisma/client';
 import { CreateChecklistItemDto } from './dto/create-checklist-item.dto';
+
 // import { WebsocketGateway } from 'src/websocket/websocket.gateway';
 
 @Injectable()
@@ -138,29 +139,35 @@ export class ChecklistService {
    * @param modelId
    * @param view
    */
-  async findOne(modelId: number, view: string) {
+  async findOne(vinNumber: string, view: string) {
     if (!this.findDirectionInEnum(view.toUpperCase())) {
       throw new BadRequestException(
         'view must be one of  LEFT, RIGHT, TOP, BOTTOM',
       );
     }
+    console.log("modelId", vinNumber)
     const viewEnum =
       ViewDirection[view.toUpperCase() as keyof typeof ViewDirection];
+    const modelVinMap = await this.prisma.modelVinMap.findFirstOrThrow({
+      where: {
+        vin: String(vinNumber),
+      },
+    });
     const modelChecklist = await this.prisma.checklist.findMany({
       where: {
-        model: modelId,
+        model: modelVinMap.model,
         view: viewEnum,
       },
       orderBy: {
         group: 'asc',
       },
     });
-    const modelImage = await this.prisma.modelImageMap.findFirst({
-      where: {
-        model: modelId,
-        view: viewEnum,
-      },
-    });
+    // const modelImage = await this.prisma.modelImageMap.findFirst({
+    //   where: {
+    //     model: modelVinMap.model,
+    //     view: viewEnum,
+    //   },
+    // });
     // Websocket demo poc not required to use this endpoint
     // this.websocketGateway.sendUpdateToClients({
     //   type: 'checklist-get',
