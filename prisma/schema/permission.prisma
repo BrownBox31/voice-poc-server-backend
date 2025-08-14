@@ -1,0 +1,35 @@
+model Permission {
+  id      Int    @id @default(autoincrement())
+  subject String
+  // conditions Record<string,any>
+  // action   Action @relation(references: [id], fields: [actionId])
+  // actionId Int
+  action  String @default("read")
+  roleId  Role   @relation(references: [id], fields: [role])
+  role    Int
+  // Action   Action? @relation(fields: [actionId], references: [id])
+  // actionId Int?
+}
+
+/**
+ * checklist admin
+ * action admin
+ * inspection admin
+ * model  admin
+ * model_vin_map  admin
+ * permission admin
+ * role admin
+ * role_action_map  admin
+ * user admin
+ * workline admin
+ * workline_model_map admin
+ * workstation  admin
+ * workstation_checklist_item admin
+ */
+/**
+ * 1 create
+ * 2 read
+ * 3 read_all
+ * 4 update
+ * 5 delete
+ */

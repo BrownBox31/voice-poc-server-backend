@@ -1,0 +1,41 @@
+model User {
+  id                             Int                              @id @default(autoincrement())
+  email                          String                           @unique
+  firstName                      String?                          @map("first_name")
+  lastName                       String?                          @map("last_name")
+  password                       String
+  // phone      Number // find out postgres phone number type
+  role                           Role                             @relation(references: [id], fields: [roleId]) // fk to role
+  // requirs roleId
+  roleId                         Int                              @default(1) // relations scaler field (used in relation attribute mentioned above)
+  createdAt                      DateTime                         @default(now()) @map("created_at")
+  updatedAt                      DateTime?                        @updatedAt @map("updated_at")
+  // deleted_at DateTime @map("deleted_at")
+  // find how to implement soft delete
+  // created_by // self reference
+  // updated_by // self reference
+  // deleted_by // self refernce
+  // createdAction             Action[]                      @relation("actionCreated")
+  // updatedAction             Action[]                      @relation("actionUpdated")
+  // deletedAction             Action[]                      @relation("actionDeleted")
+  createdChecklist               Checklist[]                      @relation("checklistCreated")
+  updatedChecklist               Checklist[]                      @relation("checklistUpdated")
+  createdModel                   Model[]                          @relation("modelCreated")
+  updatedModel                   Model[]                          @relation("modelUpdated")
+  createdInspection              Inspection[]                     @relation("inspectionCreated")
+  updatedInspection              Inspection[]                     @relation("inspectionUpdated")
+  createdWorkline                Workline[]                       @relation("worklineCreated")
+  updatedWorkline                Workline[]                       @relation("worklineUpdated")
+  createdWorkstation             Workstation[]                    @relation("workstationCreated")
+  updatedWorkstation             Workstation[]                    @relation("workstationUpdated")
+  createdWorkstationItemMap      WorkstationChecklistItemMap[]    @relation("workstation_checklist_item_map_created")
+  updatedWorkstationItemMap      WorkstationChecklistItemMap[]    @relation("workstation_checklist_item_map_updated")
+  performedInspection            Inspection[]                     @relation("inspectionPerformed")
+  createdWorklineModelMap        WorklineModelMap[]               @relation("workline_model_map_created")
+  updatedWorklineModelMap        WorklineModelMap[]               @relation("workline_model_map_updated")
+  createdInspectionIssues        InspectionIssueResolution[]      @relation("inspection_issue_created")
+  updatedInspectionIssues        InspectionIssueResolution[]      @relation("inspection_issue_updated")
+  InspectionIssueResolutionTrail InspectionIssueResolutionTrail[]
+
+  @@map("users")
+}

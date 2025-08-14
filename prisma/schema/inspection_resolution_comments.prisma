@@ -1,0 +1,27 @@
+model InspectionResolutionComments {
+  id                Int                        @id @default(autoincrement())
+  // inspectionComment
+  inspectionIssue   InspectionIssueResolution? @relation(references: [id], fields: [inspectionIssueId])
+  inspectionIssueId Int?
+  inspection        Inspection?                @relation(references: [id], fields: [inspectionId])
+  inspectionId      Int?
+  createdAt         DateTime
+  updatedAt         DateTime?
+  deletedAt         DateTime?
+  comment           String
+  type              CommentType                @default(null)
+  voiceClipUrl      String?
+  startTime         Float?
+  endTime           Float?
+
+  InspectionIssueResolutionTrail   InspectionIssueResolutionTrail? @relation(fields: [inspectionIssueResolutionTrailId], references: [id])
+  inspectionIssueResolutionTrailId Int?
+}
+
+enum CommentType {
+  INSPECTION_COMMENT
+  GENERATED_INSPECTION_COMMENT
+  RESOLUTION_COMMENT
+  GENERATED_RESOLUTION_COMMENT
+  null
+}

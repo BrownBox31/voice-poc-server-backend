@@ -1,0 +1,16 @@
+model ModelVinMap {
+  id              Int       @id @default(autoincrement())
+  vin             String
+  modelId         Model     @relation(references: [id], fields: [model])
+  model           Int
+  production_date DateTime
+  created_at      DateTime
+  updated_at      DateTime?
+  deleted_at      DateTime?
+  // createdById User @relation(references:[id], fields:[cretedBy], name:"modelVinMapCreatedBy")
+  // createdBy // user reference
+  // updatedById User @relation(references:[id], fields:[updatedBy], name:"modelVinMapUpdatedBy")
+  // updatedBy // user reference
+  // deletedById User @relation(references:[id], fields:[deletedBy], name="modelVinMapDeletedBy")
+  // deletedBy // user reference
+}

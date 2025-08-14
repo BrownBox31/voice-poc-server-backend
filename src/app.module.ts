@@ -1,0 +1,39 @@
+import { Module } from '@nestjs/common';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+import { UserModule } from './user/user.module';
+import { AuthModule } from './auth/auth.module';
+import { PrismaService } from './prisma/prisma.service';
+import { JwtService } from '@nestjs/jwt';
+import { ConfigModule } from '@nestjs/config';
+import tokenConfig from '../config/tokens.config';
+import winstonConfig from '../config/logger.config';
+import { WinstonModule } from 'nest-winston';
+import { ModelModule } from './model/model.module';
+import { InspectionModule } from './inspection/inspection.module';
+import { ChecklistModule } from './checklist/checklist.module';
+import { ResolutionModule } from './resolution/resolution.module';
+import 'reflect-metadata';
+import { WorklineModule } from './workline/workline.module';
+import { WorkstationModule } from './workstation/workstation.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      load: [tokenConfig],
+    }),
+    WinstonModule.forRoot(winstonConfig),
+    AuthModule,
+    UserModule,
+    ModelModule,
+    InspectionModule,
+    ChecklistModule,
+    ResolutionModule,
+    WorklineModule,
+    WorkstationModule,
+  ],
+  controllers: [AppController],
+  providers: [AppService, PrismaService, JwtService],
+})
+export class AppModule {}

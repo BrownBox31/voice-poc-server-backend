@@ -1,0 +1,15 @@
+model WorkstationChecklistItemMap {
+  id              Int         @id @default(autoincrement())
+  // checklist_item // checklist reference
+  workstationId   Workstation @relation(references: [id], fields: [workstation])
+  workstation     Int
+  checklistItemId Checklist   @relation(references: [id], fields: [checklistItem])
+  checklistItem   Int
+  created_at      DateTime
+  updated_at      DateTime?
+  deleted_at      DateTime?
+  createdByUserId User        @relation(references: [id], fields: [createdBy], name: "workstation_checklist_item_map_created")
+  createdBy       Int
+  updatedByUsrId  User?       @relation(references: [id], fields: [updatedBy], name: "workstation_checklist_item_map_updated")
+  updatedBy       Int?
+}

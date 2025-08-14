@@ -1,0 +1,15 @@
+model WorklineModelMap {
+  id              Int       @id @default(autoincrement())
+  worklineId      Workline  @relation(references: [id], fields: [workline], name: "worklineModel")
+  workline        Int
+  modelId         Model?    @relation(references: [id], fields: [model])
+  model           Int?
+  activeDay       DateTime
+  createdAt       DateTime
+  updatedAt       DateTime?
+  // deleted_at DateTime? // find out how to handle deletedAt and deletedBy meta fieldsc
+  createdByUserId User      @relation(references: [id], fields: [createdBy], name: "workline_model_map_created")
+  createdBy       Int
+  updatedByuserId User?     @relation(references: [id], fields: [updatedBy], name: "workline_model_map_updated")
+  updatedBy       Int?
+}

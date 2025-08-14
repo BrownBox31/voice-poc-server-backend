@@ -1,0 +1,38 @@
+// should contain an FK to checklist item against which
+// issue has been logged.
+// rest of issue resolution steps should be held in this table only
+
+model InspectionIssueResolution {
+  id                    Int                         @id @default(autoincrement())
+  Inspection            Inspection                  @relation(references: [id], fields: [inspectionId])
+  inspectionId          Int
+  // status                String                      @default("open")
+  status                InspectionIssueStatus       @default(OPEN)
+  issueImages           String[]
+  issueDescription      String
+  // comments              String? // maybe comments can be seperated into a differente schema altogether
+  createdAt             DateTime
+  updatedAt             DateTime?
+  deletedAt             DateTime?
+  createdByUserId       User                        @relation(references: [id], fields: [createdBy], name: "inspection_issue_created")
+  createdBy             Int
+  updatedByUserId       User?                       @relation(references: [id], fields: [updatedBy], name: "inspection_issue_updated")
+  updatedBy             Int?
+  isParent              Boolean                     @default(false)
+  parent                InspectionIssueResolution?  @relation("ParentChild", fields: [parentId], references: [id])
+  parentId              Int?
+  childInspectionIssues InspectionIssueResolution[] @relation("ParentChild")
+  vin                   String
+  // resolutionImages      String[]
+
+  InspectionResolutionImages   InspectionResolutionImages[]
+  InspectionResolutionComments InspectionResolutionComments[]
+
+  InspectionIssueResolutionTrail InspectionIssueResolutionTrail[]
+}
+
+enum InspectionIssueStatus {
+  OPEN
+  CLOSED
+  ONGOING
+}

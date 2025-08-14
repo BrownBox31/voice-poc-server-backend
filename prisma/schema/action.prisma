@@ -1,0 +1,11 @@
+// model Action {
+//   id              Int          @id @default(autoincrement())
+//   name            String       @unique()
+//   permission      Permission[]
+//   createdByUserId User?        @relation(references: [id], fields: [createdBy], name: "actionCreated")
+//   createdBy       Int?
+//   updatedByUserId User?        @relation(references: [id], fields: [updatedBy], name: "actionUpdated")
+//   updatedBy       Int?
+//   deletedByUserId User?        @relation(references: [id], fields: [deletedBy], name: "actionDeleted")
+//   deletedBy       Int?
+// }

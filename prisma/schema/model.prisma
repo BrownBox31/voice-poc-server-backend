@@ -1,0 +1,18 @@
+model Model {
+  id               Int                @id @default(autoincrement())
+  modelCode        String?
+  modelName        String?
+  modelYear        DateTime?
+  modelMaker       String?
+  modelVinMap      ModelVinMap[]
+  created_at       DateTime
+  updated_at       DateTime?
+  deleted_at       DateTime?
+  createdByUserId  User               @relation(references: [id], fields: [createdBy], name: "modelCreated")
+  createdBy        Int
+  updatedByUserId  User?              @relation(references: [id], fields: [updatedBy], name: "modelUpdated")
+  updatedBy        Int?
+  Checklist        Checklist[]
+  workLineModelMap WorklineModelMap[]
+  ModelImageMap    ModelImageMap[]    @relation("imageModel")
+}
