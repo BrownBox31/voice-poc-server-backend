@@ -158,6 +158,7 @@ export class ResolutionService {
     if (!vinIssues || (skip === 0 && vinIssues.length === 0)) {
       throw new NotFoundException('no issues exist for given vin');
     }
+    console.log("vinissues", vinIssues)
     return vinIssues;
   }
 
@@ -219,6 +220,77 @@ export class ResolutionService {
 
     return updatedIssue;
   }
+
+  // TODO: update issue resolution with update going back to actual vin
+  // async updateIssueResolution(
+  //   id: number,
+  //   user: any,
+  //   inspectionStatus?: string,
+  //   issueDescription?: string,
+  //   comments?: string,
+  // ) {
+  //   // 1. Find the existing issue
+  //   const existingIssue = await this.prismaService.inspectionIssueResolution.findUnique({
+  //     where: { id },
+  //   });
+  //
+  //   if (!existingIssue) {
+  //     throw new Error(`Issue with id ${id} not found`);
+  //   }
+  //
+  //   // 2. Update the issue
+  //   const updatedIssue = await this.prismaService.inspectionIssueResolution.update({
+  //     where: { id },
+  //     data: {
+  //       status: inspectionStatus ?? existingIssue.status,
+  //       issueDescription: issueDescription ?? existingIssue.issueDescription,
+  //       updatedBy: user.id,
+  //       updatedAt: new Date(),
+  //     },
+  //   });
+  //
+  //   // 3. Add comment if provided
+  //   if (comments) {
+  //     await this.prismaService.inspectionResolutionComments.create({
+  //       data: {
+  //         inspectionIssueId: id,
+  //         inspectionId: existingIssue.inspectionId,
+  //         comment: comments,
+  //         type: 'RESOLUTION_COMMENT',
+  //         createdBy: user.id,
+  //         createdAt: new Date(),
+  //       },
+  //     });
+  //   }
+  //
+  //   // 4. Recalculate overall inspection status
+  //   const issues = await this.prismaService.inspectionIssueResolution.findMany({
+  //     where: { inspectionId: existingIssue.inspectionId },
+  //     select: { status: true },
+  //   });
+  //
+  //   let overall: 'PASS' | 'FAIL' | 'UNDER_PROGRESS' = 'UNDER_PROGRESS';
+  //
+  //   if (issues.some((i) => i.status === 'FAIL')) {
+  //     overall = 'FAIL';
+  //   } else if (issues.every((i) => i.status === 'RESOLVED' || i.status === 'PASS')) {
+  //     overall = 'PASS';
+  //   } else {
+  //     overall = 'UNDER_PROGRESS';
+  //   }
+  //
+  //   await this.prismaService.inspection.update({
+  //     where: { id: existingIssue.inspectionId },
+  //     data: { result: overall, updatedBy: user.id, updatedAt: new Date() },
+  //   });
+  //
+  //   // 5. Return updated issue with comments
+  //   return this.prismaService.inspectionIssueResolution.findUnique({
+  //     where: { id },
+  //     include: { InspectionResolutionComments: true },
+  //   });
+  // }
+
 
   remove(id: number) {
     return `This action removes a #${id} resolution`;

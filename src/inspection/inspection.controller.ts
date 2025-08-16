@@ -8,6 +8,8 @@ import {
   Param,
   Patch,
   Post,
+  Query,
+  Req,
   Request,
   UploadedFile,
   UploadedFiles,
@@ -26,18 +28,35 @@ import {
 } from '../casl/casl-ability.factory/casl-ability.factory';
 import { Request as ExpressRequest } from 'express';
 import {
-  AnyFilesInterceptor,
   FileFieldsInterceptor,
   FileInterceptor,
 } from '@nestjs/platform-express';
 import { CreateFailedInspectionDto } from './dto/create-failed-inspection.dto';
 import { CreateInspectionDto } from './dto/create-inspection.dto';
-import { Response } from 'express';
 
 @UseGuards(JwtAuthGuard, PoliciesGuard)
 @Controller('inspection')
 export class InspectionController {
   constructor(private readonly inspectionService: InspectionService) {}
+
+  @CheckPolicies((ability) => ability.can(Action.read, Subjects.Inspection))
+  @Get('all')
+  findAll(@Query() queryParams: Record<string, any>, @Req() req: Request) {
+    try {
+      let take = 10;
+      let skip = 0;
+      if (queryParams.take) {
+        take = Number(queryParams.take);
+      }
+      if (queryParams.skip) {
+        skip = Number(queryParams.skip);
+      }
+      return this.inspectionService.getAllInspections(skip, take);
+    } catch (error) {
+      console.log('error in find all inspections');
+      return error;
+    }
+  }
 
   @CheckPolicies((ability) => ability.can(Action.create, Subjects.Inspection))
   @Post('create/passed')
@@ -131,12 +150,6 @@ export class InspectionController {
   //     res.status(500).send('Error downloading file');
   //   }
   // }
-
-  @CheckPolicies((ability) => ability.can(Action.read_all, Subjects.Inspection))
-  @Get()
-  findAll() {
-    return this.inspectionService.findAll();
-  }
 
   @CheckPolicies((ability) => ability.can(Action.update, Subjects.Inspection))
   @Get(':id')

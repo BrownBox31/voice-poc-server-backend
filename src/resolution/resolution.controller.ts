@@ -65,6 +65,8 @@ export class ResolutionController {
     return this.resolutionService.findOne(vin, +id);
   }
 
+  // list all inspections
+
   // get issues for a specific vin
   @CheckPolicies((ability) => ability.can(Action.read, Subjects.Inspection))
   // TODO: add resolution as a subject for CASL

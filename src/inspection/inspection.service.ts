@@ -11,11 +11,13 @@ import { Request as ExpressRequest } from 'express';
 import {
   CommentType,
   InspectionResult as inspectionResultEnum,
+  ViewDirection,
 } from '@prisma/client';
 import { CreateFailedInspectionDto } from './dto/create-failed-inspection.dto';
 // import { S3Client, PutObjectCommand, CreateBucketCommand, DeleteObjectCommand, DeleteBucketCommand, paginateListObjectsV2, GetObjectCommand } from '@aws-sdk/client-s3'
 import { S3Service } from '../utils/uploadToS3.service';
 import { GoogleSpeechService } from '../utils/GoogleSpeechToText.service';
+import { CreateInspectionDto } from './dto/create-inspection.dto';
 
 @Injectable()
 // TODO: add validation for result enum, presense of workstation and checklistitemmap
@@ -487,20 +489,35 @@ export class InspectionService {
   // }
 
   async createPOCInspection(
-    createInspectionDto: any,
+    createInspectionDto: CreateInspectionDto,
     req: any,
     descriptionAudio: Express.Multer.File,
   ) {
     if (!req.user) throw new UnauthorizedException('User not found in request');
     const user = req.user;
-    const { vinNumber, workstationId } = createInspectionDto;
+    const { vinNumber, workstationId, view } = createInspectionDto;
+
     if (!vinNumber) throw new BadRequestException('vinNumber is required');
 
     // Use a transaction for DB changes
     return this.prisma.$transaction(async (tx) => {
       try {
         // 1) Create inspections for all checklist items and mark as UNDER_PROGRESS
-        const checklistItems: any = await tx.checklist.findMany();
+        // find model from vin use the model to fetch checklist items
+        const vinModel: any = await tx.modelVinMap.findFirstOrThrow({
+          where: {
+            vin: vinNumber,
+          },
+        });
+        console.log('vin model is ', vinModel);
+        const checklistItems: any = await tx.checklist.findMany({
+          where: {
+            model: vinModel.modelId,
+            // TODO: find view in enum
+            view: ViewDirection.LEFT,
+          },
+        });
+        console.log('checklistItems are', checklistItems);
         const inspectionsCreated = [];
         for (const item of checklistItems) {
           const inspection = await tx.inspection.create({
@@ -633,32 +650,34 @@ export class InspectionService {
         // 6) Instead of splitting, store start/end timestamps linked to the original file
         const createdComments = [];
         for (const seg of segments) {
-          const baseInspection = inspectionsCreated[0];
-          const issue = await tx.inspectionIssueResolution.create({
-            data: {
-              inspectionId: baseInspection.id,
-              vin: vinNumber,
-              issueDescription: seg.transcript || 'auto-generated segment',
-              createdBy: user.id,
-              createdAt: new Date(),
-            },
-          });
+          // const baseInspection = inspectionsCreated[0];
+          for (const inspection of inspectionsCreated) {
+            const issue = await tx.inspectionIssueResolution.create({
+              data: {
+                inspectionId: inspection.id,
+                vin: vinNumber,
+                issueDescription: seg.transcript || 'auto-generated segment',
+                createdBy: user.id,
+                createdAt: new Date(),
+              },
+            });
 
-          const comment = await tx.inspectionResolutionComments.create({
-            data: {
-              inspectionIssueId: issue.id,
-              inspectionId: baseInspection.id,
-              comment: seg.transcript || '',
-              type: 'GENERATED_INSPECTION_COMMENT',
-              voiceClipUrl: originalUrl, // store original file URL
-              startTime: seg.startTime, // <-- add new DB column
-              endTime: seg.endTime, // <-- add new DB column
-              // createdBy: user.id,
-              createdAt: new Date(),
-            },
-          });
+            const comment = await tx.inspectionResolutionComments.create({
+              data: {
+                inspectionIssueId: issue.id,
+                inspectionId: inspection.id,
+                comment: seg.transcript || '',
+                type: 'GENERATED_INSPECTION_COMMENT',
+                voiceClipUrl: originalUrl, // store original file URL
+                startTime: seg.startTime, // <-- add new DB column
+                endTime: seg.endTime, // <-- add new DB column
+                // createdBy: user.id,
+                createdAt: new Date(),
+              },
+            });
 
-          createdComments.push({ seg, issue, comment });
+            createdComments.push({ seg, issue, comment });
+          }
         }
 
         return {
@@ -705,5 +724,55 @@ export class InspectionService {
     const object = await s3.getObject('inspection1HGCM82633A123457.all-boys');
     console.log('object is ', object);
     return object;
+  }
+
+  // async getAllInspections(skip: number, take: number){
+  //   console.log("729")
+  //   return this.prisma.inspection.findMany({
+  //     skip: skip,
+  //     take: take
+  //   });
+  // }
+  async getAllInspections(skip = 0, take = 20) {
+    // Step 1: group by VIN
+    const grouped: any = await this.prisma.inspection.groupBy({
+      by: ['vin', 'createdBy'],
+      _count: { id: true },
+      skip,
+      take,
+      orderBy: { createdBy:'desc' },
+    });
+
+    // Step 2: resolve overall status for each VIN
+    const results: any = await Promise.all(
+      grouped.map(async (g:any) => {
+        const inspections = await this.prisma.inspection.findMany({
+          where: { vin: g.vin },
+          select: { result: true },
+        });
+
+        const statuses = inspections.map((i) => i.result);
+
+        let overall: 'PASS' | 'FAIL' | 'UNDER_PROGRESS' | null = null;
+
+        if (statuses.includes('UNDER_PROGRESS')) {
+          overall = 'UNDER_PROGRESS';
+        } else if (statuses.includes('FAIL')) {
+          overall = 'FAIL';
+        } else if (statuses.length > 0 && statuses.every((s) => s === 'PASS')) {
+          overall = 'PASS';
+        } else {
+          overall = null;
+        }
+
+        return {
+          vin: g.vin,
+          overallStatus: overall,
+          inspectionCount: g._count.id,
+        };
+      }),
+    );
+
+    return results;
   }
 }
