@@ -9,10 +9,9 @@ import { LoginResponse } from './interface/response.login.interface';
 import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcryptjs';
 import { JwtService } from '@nestjs/jwt';
-import { User } from '@prisma/client';
+import { Workstation } from '@prisma/client';
 import { AccessTokenPayload } from './interface/access.token.payload';
 import { ConfigService } from '@nestjs/config';
-import { Workstation } from '@prisma/client';
 
 @Injectable()
 export class AuthService {
@@ -187,7 +186,7 @@ export class AuthService {
     }
 
     const userId = decodedRefreshToken?.userId;
-    const user = await this.prisma.user.findUnique(userId);
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) {
       throw new NotFoundException('User with given id not found');
     }
