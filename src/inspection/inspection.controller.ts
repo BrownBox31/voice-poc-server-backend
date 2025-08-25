@@ -107,11 +107,9 @@ export class InspectionController {
   @Post('create-inspection')
   CreateInspection(
     @Body() createInspectionDto: CreateInspectionDto,
-    // @Body() createInspectionDto: any,
     @Request() req: ExpressRequest,
-    // @UploadedFiles()
-    // descriptionAudio: Express.Multer.File,
     @UploadedFile() descriptionAudio: Express.Multer.File,
+    @Query('denoise') denoise?: string,
   ) {
     console.log('inside create-inspection');
     console.log('dto is ', createInspectionDto);
@@ -123,6 +121,7 @@ export class InspectionController {
       createInspectionDto,
       req,
       descriptionAudio,
+      denoise === 'false'
     );
   }
 
