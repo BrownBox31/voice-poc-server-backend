@@ -158,7 +158,7 @@ export class ResolutionService {
     if (!vinIssues || (skip === 0 && vinIssues.length === 0)) {
       throw new NotFoundException('no issues exist for given vin');
     }
-    console.log("vinissues", vinIssues)
+    console.log('vinissues', vinIssues);
     return vinIssues;
   }
 
@@ -178,36 +178,38 @@ export class ResolutionService {
     //       issueDescription: true,
     //     },
     //   });
-    const vinIssues = await this.prismaService.inspectionIssueResolution.findMany({
-      skip,
-      take,
-      where: { vin },
-      select: {
-        id: true,
-        status: true,
-        vin: true,
-        issueDescription: true,
-        createdAt: true,
-        createdByUserId: {
-          select:{
-            id: true,
-            firstName:true,
-            lastName:true
+    const vinIssues =
+      await this.prismaService.inspectionIssueResolution.findMany({
+        skip,
+        take,
+        where: { vin },
+        select: {
+          id: true,
+          status: true,
+          vin: true,
+          issueDescription: true,
+          createdAt: true,
+          createdByUserId: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+            },
+          },
+          InspectionResolutionComments: {
+            select: {
+              voiceClipUrl: true,
+              comment: true,
+              type: true,
+            },
           },
         },
-        InspectionResolutionComments: {
-          select: {
-            voiceClipUrl: true, // only pick this column
-          },
-        },
-      },
-    });
-
+      });
 
     if (!vinIssues || (skip === 0 && vinIssues.length === 0)) {
       throw new NotFoundException('no issues exist for given vin');
     }
-    console.log("vinissues", vinIssues)
+    // console.log('vinissues', vinIssues);
     return vinIssues;
   }
 
@@ -339,7 +341,6 @@ export class ResolutionService {
   //     include: { InspectionResolutionComments: true },
   //   });
   // }
-
 
   remove(id: number) {
     return `This action removes a #${id} resolution`;
