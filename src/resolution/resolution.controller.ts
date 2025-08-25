@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -17,19 +18,16 @@ import { UpdateResolutionDto } from './dto/update-resolution.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
 import { PoliciesGuard } from '../auth/guards/policies.guard';
 import { CheckPolicies } from '../auth/decorators/policy.decorator';
-import {
-  Action,
-  Subjects,
-} from '../casl/casl-ability.factory/casl-ability.factory';
+import { Action, Subjects } from '../casl/casl-ability.factory/casl-ability.factory';
 import { Request as ExpressRequest } from 'express';
 import { CreateResolutionTrailDto } from './dto/create-resolution-trail.dto';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
-import { BadRequestException } from '@nestjs/common';
 
 @UseGuards(JwtAuthGuard, PoliciesGuard)
 @Controller('resolution')
 export class ResolutionController {
-  constructor(private readonly resolutionService: ResolutionService) {}
+  constructor(private readonly resolutionService: ResolutionService) {
+  }
 
   // TODO: add Resolution as CASL subject
   @CheckPolicies((ability) => ability.can(Action.create, Subjects.Inspection))
@@ -86,7 +84,29 @@ export class ResolutionController {
     return this.resolutionService.findIssuesForvin(vin, parsedTake, parsedSkip);
   }
 
-  @CheckPolicies((ability) => ability.can(Action.update, Subjects.Inspection))
+
+  /**
+   * get issues for vin POC implementation
+   * @param id
+   * @param updateResolutionDto
+   * @param req
+   */
+  @CheckPolicies((ability) => ability.can(Action.read, Subjects.Inspection))
+  @Get('issues/v2/vin/:vin')
+  findIssuesForVinV2(
+    @Param('vin') vin: string,
+    @Query() queryParams: Record<string, any>,
+  ){
+    const { take = 10, skip = 0 } = queryParams;
+    const parsedTake = Number(take);
+    const parsedSkip = Number(skip);
+    if (isNaN(parsedTake) || isNaN(parsedSkip)) {
+      throw new BadRequestException('Invalid pagination parameters');
+    }
+    console.log('vin for this service is ', vin);
+    return this.resolutionService.findIssuesForvinV2(vin, parsedTake, parsedSkip);
+  }
+
   @Patch('issues/:id')
   update(
     @Param('id') id: string,

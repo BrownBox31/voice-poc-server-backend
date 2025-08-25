@@ -162,6 +162,54 @@ export class ResolutionService {
     return vinIssues;
   }
 
+  async findIssuesForvinV2(vin: string, take: number, skip: number) {
+    // const vinIssues =
+    //   await this.prismaService.inspectionIssueResolution.findMany({
+    //     skip: skip,
+    //     take: take,
+    //     where: {
+    //       vin: vin,
+    //     },
+    //     select: {
+    //       id: true,
+    //       // inspectionId: true,
+    //       status: true,
+    //       vin: true,
+    //       issueDescription: true,
+    //     },
+    //   });
+    const vinIssues = await this.prismaService.inspectionIssueResolution.findMany({
+      skip,
+      take,
+      where: { vin },
+      select: {
+        id: true,
+        status: true,
+        vin: true,
+        issueDescription: true,
+        createdByUserId: {
+          select:{
+            id: true,
+            firstName:true,
+            lastName:true
+          },
+        },
+        InspectionResolutionComments: {
+          select: {
+            voiceClipUrl: true, // only pick this column
+          },
+        },
+      },
+    });
+
+
+    if (!vinIssues || (skip === 0 && vinIssues.length === 0)) {
+      throw new NotFoundException('no issues exist for given vin');
+    }
+    console.log("vinissues", vinIssues)
+    return vinIssues;
+  }
+
   async update(
     id: number,
     updateResolutionDto: UpdateResolutionDto,
