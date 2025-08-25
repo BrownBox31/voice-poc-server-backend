@@ -187,6 +187,7 @@ export class ResolutionService {
         status: true,
         vin: true,
         issueDescription: true,
+        createdAt: true,
         createdByUserId: {
           select:{
             id: true,
