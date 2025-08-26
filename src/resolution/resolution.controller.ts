@@ -97,7 +97,7 @@ export class ResolutionController {
     @Param('vin') vin: string,
     @Query() queryParams: Record<string, any>,
   ){
-    const { take = 10, skip = 0 } = queryParams;
+    const { take = 100, skip = 0 } = queryParams;
     const parsedTake = Number(take);
     const parsedSkip = Number(skip);
     if (isNaN(parsedTake) || isNaN(parsedSkip)) {
