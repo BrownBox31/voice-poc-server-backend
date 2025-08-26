@@ -207,11 +207,45 @@ export class ResolutionService {
         },
       });
 
+    const transformed = vinIssues.reduce((acc, issue) => {
+      let vinGroup = acc.find((g) => g.vin === issue.vin);
+
+      if (!vinGroup) {
+        vinGroup = { vin: issue.vin, issues: [] };
+        acc.push(vinGroup);
+      }
+
+      vinGroup.issues.push({
+        inspectionId: issue.inspectionId,
+        createdAt: issue.createdAt,
+        createdByUser: issue.createdByUserId,
+        issueDescription: issue.issueDescription,
+        status: issue.status,
+        inspectionResolutionComments: issue.InspectionResolutionComments,
+      });
+
+      return acc;
+    }, [] as {
+      vin: string;
+      issues: {
+        inspectionId: number;
+        createdAt: Date;
+        createdByUser: { id: number|null; firstName: string|null; lastName: string|null };
+        issueDescription: string;
+        status: string;
+        inspectionResolutionComments: {
+          voiceClipUrl: string | null;
+          comment: string;
+          type: string;
+        }[];
+      }[];
+    }[]);
+
     if (!vinIssues || (skip === 0 && vinIssues.length === 0)) {
       throw new NotFoundException('no issues exist for given vin');
     }
     // console.log('vinissues', vinIssues);
-    return vinIssues;
+    return transformed;
   }
 
   async update(
