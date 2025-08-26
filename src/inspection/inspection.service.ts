@@ -752,6 +752,20 @@ export class InspectionService {
     return this.prisma.$transaction(
       async (tx) => {
         try {
+          let vinModelExist = await tx.modelVinMap.findFirst({
+            where: { vin: vinNumber },
+          });
+
+          if (!vinModelExist) {
+             await tx.modelVinMap.create({
+              data: {
+                vin: vinNumber,
+                model: 1,
+                production_date: new Date(),
+                created_at: new Date()
+              },
+            });
+          }
           const lastSession = await tx.inspectionSession.findFirst({
             where: { vin: vinNumber },
             orderBy: { sessionNumber: 'desc' },
