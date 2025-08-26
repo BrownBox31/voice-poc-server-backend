@@ -23,6 +23,8 @@ model Inspection {
   userId                       Int?
   // issueImageUrl    String?
   // issueDescription String?
+  session         InspectionSession @relation( fields: [sessionId], references: [id])
+  sessionId         Int
   InspectionIssues             InspectionIssueResolution[]
   InspectionResolutionImages   InspectionResolutionImages[]
   InspectionResolutionComments InspectionResolutionComments[]

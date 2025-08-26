@@ -57,43 +57,43 @@ export class InspectionController {
       return error;
     }
   }
+  //
+  // @CheckPolicies((ability) => ability.can(Action.create, Subjects.Inspection))
+  // @Post('create/passed')
+  // create(
+  //   @Body() createPassedInspectionDto: CreatePassedInspectionDto,
+  //   @Request() req: ExpressRequest,
+  // ) {
+  //   return this.inspectionService.create(createPassedInspectionDto, req);
+  // }
 
-  @CheckPolicies((ability) => ability.can(Action.create, Subjects.Inspection))
-  @Post('create/passed')
-  create(
-    @Body() createPassedInspectionDto: CreatePassedInspectionDto,
-    @Request() req: ExpressRequest,
-  ) {
-    return this.inspectionService.create(createPassedInspectionDto, req);
-  }
-
-  @CheckPolicies((ability) => ability.can(Action.create, Subjects.Inspection))
-  @UseInterceptors(
-    FileFieldsInterceptor([
-      { name: 'failureImages' },
-      { name: 'descriptionAudio' },
-    ]),
-  )
+  // @CheckPolicies((ability) => ability.can(Action.create, Subjects.Inspection))
+  // @UseInterceptors(
+  //   FileFieldsInterceptor([
+  //     { name: 'failureImages' },
+  //     { name: 'descriptionAudio' },
+  //   ]),
+  // )
 
   //  Create a failed inspection
-  @Post('create/failed')
-  createFailedInspection(
-    @Body() createFailedInspectionDto: CreateFailedInspectionDto,
-    @Request() req: ExpressRequest,
-    @UploadedFiles()
-    files: {
-      failureImages?: Express.Multer.File[];
-      descriptionAudio?: Express.Multer.File;
-    },
-  ) {
-    console.log('created failed inspection dto', createFailedInspectionDto);
-    return this.inspectionService.createFailedInspection(
-      createFailedInspectionDto,
-      req,
-      files.failureImages,
-      files.descriptionAudio,
-    );
-  }
+  // @Post('create/failed')
+  // createFailedInspection(
+  //   @Body() createFailedInspectionDto: CreateFailedInspectionDto,
+  //   @Request() req: ExpressRequest,
+  //   @UploadedFiles()
+  //   files: {
+  //     failureImages?: Express.Multer.File[];
+  //     descriptionAudio?: Express.Multer.File;
+  //   },
+  // ) {
+  //   console.log('created failed inspection dto', createFailedInspectionDto);
+  //   return this.inspectionService.createFailedInspection(
+  //     createFailedInspectionDto,
+  //     req,
+  //     files.failureImages,
+  //     files.descriptionAudio,
+  //   );
+  // }
 
   // TODO: not-realtime inspection processing
   // TODO: add checkpolicies here

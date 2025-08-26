@@ -35,6 +35,8 @@ model User {
   updatedWorklineModelMap        WorklineModelMap[]               @relation("workline_model_map_updated")
   createdInspectionIssues        InspectionIssueResolution[]      @relation("inspection_issue_created")
   updatedInspectionIssues        InspectionIssueResolution[]      @relation("inspection_issue_updated")
+  createdInspectionSession       InspectionSession[]              @relation("inspectionSessionCreated")
+  updatedInspectionSession       InspectionSession[]              @relation("inspectionSessionUpdated")
   InspectionIssueResolutionTrail InspectionIssueResolutionTrail[]
 
   @@map("users")

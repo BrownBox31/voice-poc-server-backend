@@ -189,7 +189,15 @@ export class ResolutionService {
           vin: true,
           issueDescription: true,
           createdAt: true,
-          inspectionId: true,
+          Inspection: {
+            select: {
+              session: {
+                select: {
+                  sessionNumber: true
+                },
+              },
+            },
+          },
           createdByUserId: {
             select: {
               id: true,
@@ -207,39 +215,49 @@ export class ResolutionService {
         },
       });
 
-    const transformed = vinIssues.reduce((acc, issue) => {
-      let vinGroup = acc.find((g) => g.vin === issue.vin);
+    const transformed = vinIssues.reduce(
+      (acc, issue) => {
+        let vinGroup = acc.find((g) => g.vin === issue.vin);
 
-      if (!vinGroup) {
-        vinGroup = { vin: issue.vin, issues: [] };
-        acc.push(vinGroup);
-      }
+        if (!vinGroup) {
+          vinGroup = { vin: issue.vin, issues: [] };
+          acc.push(vinGroup);
+        }
 
-      vinGroup.issues.push({
-        inspectionId: issue.inspectionId,
-        createdAt: issue.createdAt,
-        createdByUser: issue.createdByUserId,
-        issueDescription: issue.issueDescription,
-        status: issue.status,
-        inspectionResolutionComments: issue.InspectionResolutionComments,
-      });
+        vinGroup.issues.push({
+          // this is not actually issue id but issue session id
+          inspectionId: issue.Inspection.session.sessionNumber,
+          issueId: issue.id,
+          createdAt: issue.createdAt,
+          createdByUser: issue.createdByUserId,
+          issueDescription: issue.issueDescription,
+          status: issue.status,
+          inspectionResolutionComments: issue.InspectionResolutionComments,
+        });
 
-      return acc;
-    }, [] as {
-      vin: string;
-      issues: {
-        inspectionId: number;
-        createdAt: Date;
-        createdByUser: { id: number|null; firstName: string|null; lastName: string|null };
-        issueDescription: string;
-        status: string;
-        inspectionResolutionComments: {
-          voiceClipUrl: string | null;
-          comment: string;
-          type: string;
+        return acc;
+      },
+      [] as {
+        vin: string;
+        issues: {
+          inspectionId: number;
+          issueId: number;
+          createdAt: Date;
+          createdByUser: {
+            id: number | null;
+            firstName: string | null;
+            lastName: string | null;
+          };
+          issueDescription: string;
+          status: string;
+          inspectionResolutionComments: {
+            voiceClipUrl: string | null;
+            comment: string;
+            type: string;
+          }[];
         }[];
-      }[];
-    }[]);
+      }[],
+    );
 
     if (!vinIssues || (skip === 0 && vinIssues.length === 0)) {
       throw new NotFoundException('no issues exist for given vin');

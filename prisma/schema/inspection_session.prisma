@@ -1,0 +1,16 @@
+model InspectionSession {
+  id              Int          @id @default(autoincrement())
+  vin             String
+  workstationId   Int
+  createdAt       DateTime     @default(now())
+  createdByUserId User         @relation(references: [id], fields: [createdBy], name: "inspectionSessionCreated")
+  createdBy       Int
+  updatedByUserId User?        @relation(references: [id], fields: [updatedBy], name: "inspectionSessionUpdated")
+  updatedBy       Int?
+  updatedAt       DateTime?
+  sessionNumber Int
+  // inspections     Inspection[]  @relation("inspections", name: "inspectionSession")// all checklist items inspected in this run
+  // userId          Int
+  inspection  Inspection[]
+
+}
