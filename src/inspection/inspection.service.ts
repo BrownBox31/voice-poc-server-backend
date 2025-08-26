@@ -988,7 +988,7 @@ export class InspectionService {
   //     take: take
   //   });
   // }
-  async getAllInspections(skip = 0, take = 20) {
+  async getAllInspections(skip = 0, take = 200) {
     // Step 1: group by VIN
     const grouped: any = await this.prisma.inspection.groupBy({
       by: ['vin'],

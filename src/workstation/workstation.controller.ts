@@ -46,7 +46,7 @@ export class WorkstationController {
   @Get('all')
   findAll(@Query() queryParams: Record<string, any>) {
     try {
-      let take: number = 10;
+      let take: number = 200;
       let skip: number = 0;
       if (queryParams.take) {
         take = Number(queryParams.take);

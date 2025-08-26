@@ -49,7 +49,7 @@ export class UserController {
   findAll(@Query() queryParams: Record<string, any>, @Req() req: Request) {
     try {
       console.log('on 49');
-      let take = 10;
+      let take = 200;
       let skip = 0;
       if (queryParams.take) {
         take = Number(queryParams.take);

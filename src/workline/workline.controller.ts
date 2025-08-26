@@ -44,7 +44,7 @@ export class WorklineController {
   @Get('all')
   findAll(@Query() queryParams: Record<string, any>) {
     try {
-      let take = 10;
+      let take = 200;
       let skip = 0;
       if (queryParams.take) {
         take = Number(queryParams.take);

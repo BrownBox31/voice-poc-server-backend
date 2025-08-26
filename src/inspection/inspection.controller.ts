@@ -43,7 +43,7 @@ export class InspectionController {
   @Get('all')
   findAll(@Query() queryParams: Record<string, any>, @Req() req: Request) {
     try {
-      let take = 10;
+      let take = 200;
       let skip = 0;
       if (queryParams.take) {
         take = Number(queryParams.take);

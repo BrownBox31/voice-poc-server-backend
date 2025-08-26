@@ -84,7 +84,7 @@ export class ModelController {
   findAll(@Query() queryParams: Record<string, any>) {
     console.log('inside findAll');
     try {
-      let take = 10;
+      let take = 200;
       let skip = 0;
       if (queryParams.take) {
         take = Number(queryParams.take);
@@ -104,7 +104,7 @@ export class ModelController {
   @Get('model-vin-maps/all')
   findAllModelVinMaps(@Query() queryParams: Record<string, any>) {
     try {
-      let take = 10;
+      let take = 200;
       let skip = 0;
       let order = 'model_id';
       let dir = 'asc';

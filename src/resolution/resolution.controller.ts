@@ -74,7 +74,7 @@ export class ResolutionController {
     @Query() queryParams: Record<string, any>,
   ) {
     // , order = 'id', dir = 'asc'
-    const { take = 10, skip = 0 } = queryParams;
+    const { take = 200, skip = 0 } = queryParams;
     const parsedTake = Number(take);
     const parsedSkip = Number(skip);
     if (isNaN(parsedTake) || isNaN(parsedSkip)) {
