@@ -977,11 +977,11 @@ export class InspectionService {
   async getAllInspections(skip = 0, take = 20) {
     // Step 1: group by VIN
     const grouped: any = await this.prisma.inspection.groupBy({
-      by: ['vin', 'createdBy'],
+      by: ['vin'],
       _count: { id: true },
       skip,
       take,
-      orderBy: { createdBy: 'desc' },
+      orderBy: { _count: { id: 'desc' } }, // order by inspection count instead
     });
 
     // Step 2: resolve overall status for each VIN
