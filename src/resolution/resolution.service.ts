@@ -226,7 +226,7 @@ export class ResolutionService {
 
         vinGroup.issues.push({
           // this is not actually issue id but issue session id
-          inspectionId: issue.Inspection.session.sessionNumber,
+          inspectionId: issue.Inspection?.session.sessionNumber?? 0,
           issueId: issue.id,
           createdAt: issue.createdAt,
           createdByUser: issue.createdByUserId,
@@ -240,7 +240,7 @@ export class ResolutionService {
       [] as {
         vin: string;
         issues: {
-          inspectionId: number;
+          inspectionId: number | null;
           issueId: number;
           createdAt: Date;
           createdByUser: {

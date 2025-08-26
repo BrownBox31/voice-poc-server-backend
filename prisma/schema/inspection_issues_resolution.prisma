@@ -4,8 +4,8 @@
 
 model InspectionIssueResolution {
   id                    Int                         @id @default(autoincrement())
-  Inspection            Inspection                  @relation(references: [id], fields: [inspectionId])
-  inspectionId          Int
+  Inspection            Inspection?                  @relation(references: [id], fields: [inspectionId])
+  inspectionId          Int?
   // status                String                      @default("open")
   status                InspectionIssueStatus       @default(OPEN)
   issueImages           String[]

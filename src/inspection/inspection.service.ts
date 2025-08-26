@@ -4,16 +4,9 @@ import {
   InternalServerErrorException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { CreatePassedInspectionDto } from './dto/create-passed-inspection.dto';
 import { UpdateInspectionDto } from './dto/update-inspection.dto';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { Request as ExpressRequest } from 'express';
-import {
-  CommentType,
-  InspectionResult as inspectionResultEnum,
-  ViewDirection,
-} from '@prisma/client';
-import { CreateFailedInspectionDto } from './dto/create-failed-inspection.dto';
+import { ViewDirection } from '@prisma/client';
 // import { S3Client, PutObjectCommand, CreateBucketCommand, DeleteObjectCommand, DeleteBucketCommand, paginateListObjectsV2, GetObjectCommand } from '@aws-sdk/client-s3'
 import { S3Service } from '../utils/uploadToS3.service';
 import { GoogleSpeechService } from '../utils/GoogleSpeechToText.service';
@@ -765,15 +758,17 @@ export class InspectionService {
             select: { sessionNumber: true },
           });
 
-          const nextSessionNumber = lastSession ? lastSession.sessionNumber + 1 : 1;
+          const nextSessionNumber = lastSession
+            ? lastSession.sessionNumber + 1
+            : 1;
 
           // 1) Create InspectionSession
-          const session= await tx.inspectionSession.create({
+          const session = await tx.inspectionSession.create({
             data: {
               vin: vinNumber,
               workstationId: Number(workstationId),
               createdBy: user.id,
-              sessionNumber: nextSessionNumber
+              sessionNumber: nextSessionNumber,
             },
           });
 
@@ -809,7 +804,7 @@ export class InspectionService {
                 createdBy: user.id,
                 vin: vinNumber,
                 workstationId: Number(workstationId),
-                createdAt: new Date()
+                createdAt: new Date(),
               },
             });
             inspectionsCreated.push(inspection);
@@ -898,32 +893,32 @@ export class InspectionService {
           // 7) Create Issues + Comments under each inspection
           const createdComments = [];
           for (const seg of segments) {
-            for (const inspection of inspectionsCreated) {
-              const issue = await tx.inspectionIssueResolution.create({
-                data: {
-                  inspectionId: inspection.id,
-                  vin: vinNumber,
-                  issueDescription: seg.transcript || 'auto-generated segment',
-                  createdBy: user.id,
-                  createdAt: new Date(),
-                },
-              });
+            // for (const inspection of inspectionsCreated) {
+            const issue = await tx.inspectionIssueResolution.create({
+              data: {
+                // inspectionId: inspection.id,
+                vin: vinNumber,
+                issueDescription: seg.transcript || 'auto-generated segment',
+                createdBy: user.id,
+                createdAt: new Date(),
+              },
+            });
 
-              const comment = await tx.inspectionResolutionComments.create({
-                data: {
-                  inspectionIssueId: issue.id,
-                  inspectionId: inspection.id,
-                  comment: seg.transcript || '',
-                  type: 'GENERATED_INSPECTION_COMMENT',
-                  voiceClipUrl: originalUrl,
-                  startTime: seg.startTime,
-                  endTime: seg.endTime,
-                  createdAt: new Date()
-                },
-              });
+            const comment = await tx.inspectionResolutionComments.create({
+              data: {
+                inspectionIssueId: issue.id,
+                // inspectionId: inspection.id,
+                comment: seg.transcript || '',
+                type: 'GENERATED_INSPECTION_COMMENT',
+                voiceClipUrl: originalUrl,
+                startTime: seg.startTime,
+                endTime: seg.endTime,
+                createdAt: new Date(),
+              },
+            });
 
-              createdComments.push({ seg, issue, comment });
-            }
+            createdComments.push({ seg, issue, comment });
+            // }
           }
 
           return {
