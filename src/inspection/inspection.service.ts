@@ -894,9 +894,10 @@ export class InspectionService {
           const createdComments = [];
           for (const seg of segments) {
             // for (const inspection of inspectionsCreated) {
+            const inspection = inspectionsCreated[1];
             const issue = await tx.inspectionIssueResolution.create({
               data: {
-                // inspectionId: inspection.id,
+                inspectionId: inspection.id,
                 vin: vinNumber,
                 issueDescription: seg.transcript || 'auto-generated segment',
                 createdBy: user.id,
