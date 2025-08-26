@@ -193,7 +193,7 @@ export class ResolutionService {
             select: {
               session: {
                 select: {
-                  sessionNumber: true
+                  sessionNumber: true,
                 },
               },
             },
@@ -226,7 +226,7 @@ export class ResolutionService {
 
         vinGroup.issues.push({
           // this is not actually issue id but issue session id
-          inspectionId: issue.Inspection?.session.sessionNumber?? 0,
+          inspectionId: issue.Inspection?.session.sessionNumber ?? 0,
           issueId: issue.id,
           createdAt: issue.createdAt,
           createdByUser: issue.createdByUserId,
@@ -316,6 +316,35 @@ export class ResolutionService {
         },
       });
 
+      // FIX all starts from here
+      const issues =
+        await this.prismaService.inspectionIssueResolution.findMany({
+          where: { inspectionId: existingIssue.inspectionId },
+          select: { status: true },
+        });
+
+      // map issue statuses to results
+      const results = issues.map((i) =>
+        this.mapIssueStatusToResult(i.status as InspectionIssueStatus),
+      );
+
+      let overall: 'PASS' | 'FAIL' | 'UNDER_PROGRESS' = 'UNDER_PROGRESS';
+
+      if (results.includes('FAIL')) {
+        overall = 'FAIL';
+      } else if (results.every((r) => r === 'PASS')) {
+        overall = 'PASS';
+        //TODO: this needs a better check
+        await this.prismaService.inspection.updateMany({
+          where: { vin: existingIssue.vin },
+          data: { result: overall, updatedBy: user.id, updatedAt: new Date() },
+        });
+      } else {
+        overall = 'UNDER_PROGRESS';
+      }
+
+
+
       return this.prismaService.inspectionIssueResolution.findUnique({
         where: { id },
         select: { InspectionResolutionComments: true },
@@ -404,5 +433,20 @@ export class ResolutionService {
       throw Error('status is required');
     }
     return (<any>Object).values(InspectionIssueStatus).includes(status);
+  }
+
+  // map issue-level status to inspection-level result
+  mapIssueStatusToResult(
+    status: InspectionIssueStatus,
+  ): 'PASS' | 'FAIL' | 'UNDER_PROGRESS' {
+    switch (status) {
+      case InspectionIssueStatus.CLOSED:
+        return 'PASS';
+      case InspectionIssueStatus.OPEN:
+        return 'FAIL';
+      case InspectionIssueStatus.ONGOING:
+      default:
+        return 'UNDER_PROGRESS'; // still ongoing ⏳
+    }
   }
 }
