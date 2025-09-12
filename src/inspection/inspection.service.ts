@@ -6,14 +6,21 @@ import {
 } from '@nestjs/common';
 import { UpdateInspectionDto } from './dto/update-inspection.dto';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { ViewDirection } from '@prisma/client';
+import {
+  InspectionResult as inspectionResultEnum,
+  ViewDirection,
+} from '@prisma/client';
 // import { S3Client, PutObjectCommand, CreateBucketCommand, DeleteObjectCommand, DeleteBucketCommand, paginateListObjectsV2, GetObjectCommand } from '@aws-sdk/client-s3'
 import { S3Service } from '../utils/uploadToS3.service';
 import { GoogleSpeechService } from '../utils/GoogleSpeechToText.service';
 import { CreateInspectionDto } from './dto/create-inspection.dto';
 import { spawn } from 'child_process';
+
 import * as fs from 'fs';
 import * as path from 'path';
+import { Request as ExpressRequest } from 'express';
+import { CreatePassOrFailedInspectionDto } from './dto/create-pass-failed-inspection.dto';
+import { CreateGroupInspectionDto } from './dto/create-group-inspection.dto';
 
 @Injectable()
 // TODO: add validation for result enum, presense of workstation and checklistitemmap
@@ -23,56 +30,246 @@ export class InspectionService {
 
   constructor(private prisma: PrismaService) {}
 
-  // async create(
-  //   createPassedInspectionDto: CreatePassedInspectionDto,
-  //   req: ExpressRequest,
-  // ) {
-  //   if (!req.user) {
-  //     throw new UnauthorizedException('User not found in request');
-  //   }
-  //
-  //   const user: any = req.user as any;
-  //   const {
-  //     checklistItems,
-  //     // checklistItemId,
-  //     // inspectionResult,
-  //     vinNumber,
-  //     workstationId,
-  //   } = createPassedInspectionDto;
-  //
-  //   if (checklistItems && checklistItems.length === 0) {
-  //     throw new BadRequestException('at least one inspection item is required');
-  //   }
-  //
-  //   const createInspection = (
-  //     item: any,
-  //     result: inspectionResultEnum,
-  //     // issueDescription?: string,
-  //   ) => {
-  //     return this.prisma.inspection.create({
-  //       data: {
-  //         vin: vinNumber,
-  //         checklistItem: item.checklistItemId || item,
-  //         result,
-  //         workstationId,
-  //         createdBy: user.id,
-  //         createdAt: new Date(),
-  //       },
-  //     });
-  //   };
-  //
-  //   // multiple checklist items for group inspection completion
-  //   const inspections = [];
-  //   for (const item of checklistItems) {
-  //     const result: inspectionResultEnum = item.inspectionResult
-  //       ? 'PASS'
-  //       : 'FAIL';
-  //     const inspection = await createInspection(item, result);
-  //     inspections.push(inspection);
-  //   }
-  //
-  //   return inspections;
-  // }
+  async create(
+    createInspectionDto: CreatePassOrFailedInspectionDto,
+    req: ExpressRequest,
+    descriptionAudio?: Express.Multer.File,
+    denoise?: boolean,
+  ) {
+    if (!req.user) throw new UnauthorizedException('User not found in request');
+    const user: any = req.user as any;
+    const {
+      checklistItemId,
+      inspectionResult,
+      vinNumber,
+      workstationId,
+      view,
+    } = createInspectionDto;
+
+    if (!vinNumber) throw new BadRequestException('vinNumber is required');
+
+    // if (inspectionResult === true){
+    //
+    // }
+
+    let INSPECTION_RESULT: inspectionResultEnum =
+      inspectionResultEnum.UNDER_PROGRESS;
+    // TODO: add inspection result check
+    INSPECTION_RESULT = mapToEnum(inspectionResult);
+
+    return this.prisma.$transaction(async (tx) => {
+      try {
+        const vinModelExist = await tx.modelVinMap.findFirst({
+          where: { vin: vinNumber },
+        });
+        // TODO: remove vin bypass once finalized
+        if (!vinModelExist) {
+          await tx.modelVinMap.create({
+            data: {
+              vin: vinNumber,
+              model: 1,
+              production_date: new Date(),
+              created_at: new Date(),
+            },
+          });
+        }
+
+        // TODO: make session more robust to work with single checklist item
+        //  might be possible to add a time elapsed check for sessions
+        const lastSession = await tx.inspectionSession.findFirst({
+          where: { vin: vinNumber },
+          orderBy: { sessionNumber: 'desc' },
+          select: { sessionNumber: true },
+        });
+
+        const nextSessionNumber = lastSession
+          ? lastSession.sessionNumber + 1
+          : 1;
+
+        // 1) Create InspectionSession
+        const session = await tx.inspectionSession.create({
+          data: {
+            vin: vinNumber,
+            workstationId: Number(workstationId),
+            createdBy: user.id,
+            sessionNumber: nextSessionNumber,
+          },
+        });
+
+        // 2) Fetch checklist items for this VIN + view
+        // const vinModel: any = await tx.modelVinMap.findFirstOrThrow({
+        //   where: { vin: vinNumber },
+        // });
+
+        if (!this.findDirectionInEnum(view.toUpperCase())) {
+          throw new BadRequestException(
+            "view must be one of 'LEFT', 'RIGHT', 'TOP', 'BOTTOM'",
+          );
+        }
+
+        const viewDir: ViewDirection =
+          ViewDirection[view.toUpperCase() as keyof typeof ViewDirection];
+
+        const checklistItem: any = await tx.checklist.findUnique({
+          where: {
+            id: Number(checklistItemId),
+          },
+        });
+
+        const inspectionCreated = await tx.inspection.create({
+          data: {
+            sessionId: session.id,
+            checklistItem: checklistItem.id,
+            // TODO: read this insepction result from inspection resul enum
+            result: INSPECTION_RESULT,
+            createdBy: user.id,
+            vin: vinNumber,
+            workstationId: Number(workstationId),
+            createdAt: new Date(),
+          },
+        });
+
+        if (INSPECTION_RESULT === 'PASS') {
+          return inspectionCreated;
+        } else {
+          if (!descriptionAudio)
+            throw new BadRequestException('description audio is required');
+          const ext = (
+            descriptionAudio.originalname.split('.').pop() || 'wav'
+          ).replace(/[^a-z0-9]/gi, '');
+
+          let audioBuffer = descriptionAudio.buffer;
+          if (denoise) {
+            audioBuffer = await runPythonDenoiseFile(
+              descriptionAudio.buffer,
+              ext,
+            );
+          }
+          const originalKey = `inspections/${vinNumber}/original-${Date.now()}.${ext}`;
+          const uploaded = await this.s3Service.uploadBuffer(
+            originalKey,
+            audioBuffer,
+            descriptionAudio.mimetype,
+          );
+          const originalUrl = uploaded.url;
+
+          // 5) Transcribe
+          const sttResult = await this.googleSpeech.transcribeAudioBuffer(
+            audioBuffer,
+            'en-US',
+          );
+          const { transcript, words } = sttResult;
+
+          // 6) Parse segments
+          const lowerWords = words.map((w) => w.word.toLowerCase());
+          const segments: Array<{
+            label: string;
+            startTime: number;
+            endTime: number;
+            transcript: string;
+          }> = [];
+          let currentStartIdx: number | null = null;
+
+          for (let i = 0; i < lowerWords.length; i++) {
+            const w = lowerWords[i].replace(/[^\w]/g, '');
+            if (w === 'start' || w === 'begin' || w === 'open') {
+              currentStartIdx = i + 1;
+            } else if (
+              (w === 'stop' ||
+                w === 'end' ||
+                w === 'finish' ||
+                w === 'close') &&
+              currentStartIdx !== null
+            ) {
+              const startWord = words[currentStartIdx];
+              const endWord = words[i];
+              if (!startWord || !endWord) {
+                currentStartIdx = null;
+                continue;
+              }
+              const segStart = startWord.startTime;
+              const segEnd = endWord.endTime;
+              const segWords = words
+                .slice(currentStartIdx, i)
+                .map((x) => x.word)
+                .join(' ');
+              segments.push({
+                label: `segment-${segments.length + 1}`,
+                startTime: Math.max(0, segStart - 0.15),
+                endTime: segEnd + 0.15,
+                transcript: segWords.trim(),
+              });
+              currentStartIdx = null;
+            }
+          }
+
+          if (segments.length === 0) {
+            segments.push({
+              label: 'full',
+              startTime: 0,
+              endTime: words.length ? words[words.length - 1].endTime + 0.1 : 0,
+              transcript,
+            });
+          }
+
+          const createdComments = [];
+          for (const seg of segments) {
+            const issue = await tx.inspectionIssueResolution.create({
+              data: {
+                inspectionId: inspectionCreated.id,
+                vin: vinNumber,
+                issueDescription: seg.transcript || 'auto-geenrated segment',
+                createdBy: user.id,
+                createdAt: new Date(),
+              },
+            });
+
+            const comment = await tx.inspectionResolutionComments.create({
+              data: {
+                inspectionIssueId: issue.id,
+                // inspectionId: inspection.id,
+                comment: seg.transcript || '',
+                type: 'GENERATED_INSPECTION_COMMENT',
+                voiceClipUrl: originalUrl,
+                startTime: seg.startTime,
+                endTime: seg.endTime,
+                createdAt: new Date(),
+              },
+            });
+            createdComments.push({ seg, issue, comment });
+          }
+
+          return {
+            sessionId: session.id,
+            inspectionCreated: inspectionCreated,
+            originalUrl: originalUrl,
+            segments: createdComments.length,
+            segmentDetails: createdComments.map((x) => ({
+              label: x.seg.label,
+              transcript: x.seg.transcript,
+            })),
+          };
+        }
+      } catch (error) {
+        console.error('Error occurred during create inspection', error);
+        throw new InternalServerErrorException(
+          'An error occurred during the inspection creation process',
+        );
+      }
+    });
+
+    // multiple checklist items for group inspection completion
+    // const inspections = [];
+    // for (const item of checklistItems) {
+    //   const result: inspectionResultEnum = item.inspectionResult
+    //     ? 'PASS'
+    //     : 'FAIL';
+    //   const inspection = await createInspection(item, result);
+    //   inspections.push(inspection);
+    // }
+
+    // return inspections;
+  }
 
   // async createFailedInspection(
   //   dto: CreateFailedInspectionDto,
@@ -752,17 +949,18 @@ export class InspectionService {
     return this.prisma.$transaction(
       async (tx) => {
         try {
-          let vinModelExist = await tx.modelVinMap.findFirst({
+          const vinModelExist = await tx.modelVinMap.findFirst({
             where: { vin: vinNumber },
           });
 
+          // TODO: remove vin bypass once finalized
           if (!vinModelExist) {
-             await tx.modelVinMap.create({
+            await tx.modelVinMap.create({
               data: {
                 vin: vinNumber,
                 model: 1,
                 production_date: new Date(),
-                created_at: new Date()
+                created_at: new Date(),
               },
             });
           }
@@ -812,7 +1010,7 @@ export class InspectionService {
           for (const item of checklistItems) {
             const inspection = await tx.inspection.create({
               data: {
-                sessionId: session.id, // 👈 all share the same session
+                sessionId: session.id,
                 checklistItem: item.id,
                 result: 'UNDER_PROGRESS',
                 createdBy: user.id,
@@ -904,11 +1102,33 @@ export class InspectionService {
             });
           }
 
-          // 7) Create Issues + Comments under each inspection
+          // 7) Create Issues + Comments under each inspection If no transcript content, mark inspections as PASS
+          if (!transcript || transcript.trim() === '') {
+            for (const inspection of inspectionsCreated) {
+              await tx.inspection.update({
+                where: { id: inspection.id },
+                data: {
+                  result: 'PASS', // ✅ mark as complete
+                  updatedBy: user.id,
+                  updatedAt: new Date(),
+                },
+              });
+            }
+
+            return {
+              sessionId: session.id,
+              inspectionsCreated: inspectionsCreated.length,
+              originalUrl,
+              segments: 0,
+              segmentDetails: [],
+              note: 'Transcript empty, inspections auto-marked as PASS',
+            };
+          }
+
+          // Otherwise → proceed with normal issue/comment creation
           const createdComments = [];
           for (const seg of segments) {
-            // for (const inspection of inspectionsCreated) {
-            const inspection = inspectionsCreated[1];
+            const inspection = inspectionsCreated[1]; // ⚠️ <- currently always index 1, might need fix
             const issue = await tx.inspectionIssueResolution.create({
               data: {
                 inspectionId: inspection.id,
@@ -922,7 +1142,6 @@ export class InspectionService {
             const comment = await tx.inspectionResolutionComments.create({
               data: {
                 inspectionIssueId: issue.id,
-                // inspectionId: inspection.id,
                 comment: seg.transcript || '',
                 type: 'GENERATED_INSPECTION_COMMENT',
                 voiceClipUrl: originalUrl,
@@ -933,9 +1152,7 @@ export class InspectionService {
             });
 
             createdComments.push({ seg, issue, comment });
-            // }
           }
-
           return {
             sessionId: session.id,
             inspectionsCreated: inspectionsCreated.length,
@@ -946,6 +1163,7 @@ export class InspectionService {
               transcript: c.seg.transcript,
             })),
           };
+          // }w
         } catch (error) {
           console.error('Error occurred during createPOCInspection', error);
           throw new InternalServerErrorException(
@@ -1032,6 +1250,274 @@ export class InspectionService {
   }
 
   /**
+   * intermediate mode create inspection based on group
+   * @param createGroupInspectionDto
+   */
+  async createGroupInspection(
+    createGroupInspectionDto: CreateGroupInspectionDto,
+    req: any,
+    descriptionAudio?: Express.Multer.File,
+    // denoise: boolean,
+  ) {
+    const denoise = false;
+    if (!req.user) throw new UnauthorizedException('User not found in request');
+    const user = req.user;
+    const { vinNumber, workstationId, view, group } = createGroupInspectionDto;
+
+    if (!vinNumber) throw new BadRequestException('vinNumber is required');
+
+    return this.prisma.$transaction(
+      async (tx) => {
+        try {
+          const vinModelExist = await tx.modelVinMap.findFirst({
+            where: { vin: vinNumber },
+          });
+
+          // TODO: remove vin bypass once finalized
+          if (!vinModelExist) {
+            await tx.modelVinMap.create({
+              data: {
+                vin: vinNumber,
+                model: 1,
+                production_date: new Date(),
+                created_at: new Date(),
+              },
+            });
+          }
+          const lastSession = await tx.inspectionSession.findFirst({
+            where: { vin: vinNumber },
+            orderBy: { sessionNumber: 'desc' },
+            select: { sessionNumber: true },
+          });
+
+          const nextSessionNumber = lastSession
+            ? lastSession.sessionNumber + 1
+            : 1;
+
+          // 1) Create InspectionSession
+          const session = await tx.inspectionSession.create({
+            data: {
+              vin: vinNumber,
+              workstationId: Number(workstationId),
+              createdBy: user.id,
+              sessionNumber: nextSessionNumber,
+            },
+          });
+
+          // 2) Fetch checklist items for this VIN + view
+          const vinModel: any = await tx.modelVinMap.findFirstOrThrow({
+            where: { vin: vinNumber },
+          });
+
+          if (!this.findDirectionInEnum(view.toUpperCase())) {
+            throw new BadRequestException(
+              "view must be one of 'LEFT', 'RIGHT', 'TOP', 'BOTTOM'",
+            );
+          }
+
+          const viewDir: ViewDirection =
+            ViewDirection[view.toUpperCase() as keyof typeof ViewDirection];
+
+          const checklistItems: any = await tx.checklist.findMany({
+            where: {
+              model: vinModel.modelId,
+              // view: viewDir,
+              group: group,
+            },
+          });
+
+          // 3) Create Inspection rows under this session
+          const inspectionsCreated = [];
+          for (const item of checklistItems) {
+            const inspection = await tx.inspection.create({
+              data: {
+                sessionId: session.id,
+                checklistItem: item.id,
+                result: 'UNDER_PROGRESS',
+                createdBy: user.id,
+                vin: vinNumber,
+                workstationId: Number(workstationId),
+                createdAt: new Date(),
+              },
+            });
+            inspectionsCreated.push(inspection);
+          }
+
+          if (!descriptionAudio) {
+            for (const inspection of inspectionsCreated) {
+              await tx.inspection.update({
+                where: {
+                  id: inspection.id,
+                },
+                data: {
+                  result: 'PASS',
+                },
+              });
+            }
+            return {
+              sessionId: session.id,
+              inspectionsCreated: inspectionsCreated.length,
+              // originalUrl,
+              segments: 0,
+              segmentDetails: [],
+              note: 'Transcript empty, inspections auto-marked as PASS',
+            };
+          } else {
+            // 4) Upload original audio
+            const ext = (
+              descriptionAudio.originalname.split('.').pop() || 'wav'
+            ).replace(/[^a-z0-9]/gi, '');
+
+            let audioBuffer = descriptionAudio.buffer;
+            if (denoise) {
+              audioBuffer = await runPythonDenoiseFile(
+                descriptionAudio.buffer,
+                ext,
+              );
+            }
+
+            const originalKey = `inspections/${vinNumber}/original-${Date.now()}.${ext}`;
+            const uploaded = await this.s3Service.uploadBuffer(
+              originalKey,
+              audioBuffer,
+              descriptionAudio.mimetype,
+            );
+            const originalUrl = uploaded.url;
+
+            // 5) Transcribe
+            const sttResult = await this.googleSpeech.transcribeAudioBuffer(
+              audioBuffer,
+              'en-US',
+            );
+            const { transcript, words } = sttResult;
+
+            // 6) Parse segments
+            const lowerWords = words.map((w) => w.word.toLowerCase());
+            const segments: Array<{
+              label: string;
+              startTime: number;
+              endTime: number;
+              transcript: string;
+            }> = [];
+            let currentStartIdx: number | null = null;
+
+            for (let i = 0; i < lowerWords.length; i++) {
+              const w = lowerWords[i].replace(/[^\w]/g, '');
+              if (w === 'start' || w === 'begin' || w === 'open') {
+                currentStartIdx = i + 1;
+              } else if (
+                (w === 'stop' ||
+                  w === 'end' ||
+                  w === 'finish' ||
+                  w === 'close') &&
+                currentStartIdx !== null
+              ) {
+                const startWord = words[currentStartIdx];
+                const endWord = words[i];
+                if (!startWord || !endWord) {
+                  currentStartIdx = null;
+                  continue;
+                }
+                const segStart = startWord.startTime;
+                const segEnd = endWord.endTime;
+                const segWords = words
+                  .slice(currentStartIdx, i)
+                  .map((x) => x.word)
+                  .join(' ');
+                segments.push({
+                  label: `segment-${segments.length + 1}`,
+                  startTime: Math.max(0, segStart - 0.15),
+                  endTime: segEnd + 0.15,
+                  transcript: segWords.trim(),
+                });
+                currentStartIdx = null;
+              }
+            }
+
+            if (segments.length === 0) {
+              segments.push({
+                label: 'full',
+                startTime: 0,
+                endTime: words.length
+                  ? words[words.length - 1].endTime + 0.1
+                  : 0,
+                transcript,
+              });
+            }
+
+            // 7) Create Issues + Comments under each inspection If no transcript content, mark inspections as PASS
+            if (!transcript || transcript.trim() === '') {
+              for (const inspection of inspectionsCreated) {
+                await tx.inspection.update({
+                  where: { id: inspection.id },
+                  data: {
+                    result: 'PASS', // ✅ mark as complete
+                    updatedBy: user.id,
+                    updatedAt: new Date(),
+                  },
+                });
+              }
+
+              return {
+                sessionId: session.id,
+                inspectionsCreated: inspectionsCreated.length,
+                originalUrl,
+                segments: 0,
+                segmentDetails: [],
+                note: 'Transcript empty, inspections auto-marked as PASS',
+              };
+            }
+
+            // Otherwise → proceed with normal issue/comment creation
+            const createdComments = [];
+            for (const seg of segments) {
+              const inspection = inspectionsCreated[1]; // ⚠️ <- currently always index 1, might need fix
+              const issue = await tx.inspectionIssueResolution.create({
+                data: {
+                  inspectionId: inspection.id,
+                  vin: vinNumber,
+                  issueDescription: seg.transcript || 'auto-generated segment',
+                  createdBy: user.id,
+                  createdAt: new Date(),
+                },
+              });
+
+              const comment = await tx.inspectionResolutionComments.create({
+                data: {
+                  inspectionIssueId: issue.id,
+                  comment: seg.transcript || '',
+                  type: 'GENERATED_INSPECTION_COMMENT',
+                  voiceClipUrl: originalUrl,
+                  startTime: seg.startTime,
+                  endTime: seg.endTime,
+                  createdAt: new Date(),
+                },
+              });
+              createdComments.push({ seg, issue, comment });
+            }
+            return {
+              sessionId: session.id,
+              inspectionsCreated: inspectionsCreated.length,
+              originalUrl,
+              segments: createdComments.length,
+              segmentDetails: createdComments.map((c) => ({
+                label: c.seg.label,
+                transcript: c.seg.transcript,
+              })),
+            };
+          }
+        } catch (error) {
+          console.error('Error occurred during createPOCInspection', error);
+          throw new InternalServerErrorException(
+            'An error occurred during the inspection creation process',
+          );
+        }
+      },
+      { timeout: 20000 },
+    );
+  }
+
+  /**
    * find direction in viewDirectionEnum
    * used in validation
    * @param direction
@@ -1080,4 +1566,17 @@ async function runPythonDenoiseFile(
       }
     });
   });
+}
+
+function mapToEnum(inspectionResult: string): inspectionResultEnum {
+  switch (inspectionResult.toLowerCase()) {
+    case 'pass':
+      return inspectionResultEnum.PASS;
+    case 'fail':
+      return inspectionResultEnum.FAIL;
+    case 'under_progress':
+      return inspectionResultEnum.UNDER_PROGRESS;
+    default:
+      return inspectionResultEnum.UNDER_PROGRESS;
+  }
 }

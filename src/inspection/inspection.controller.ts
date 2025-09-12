@@ -12,12 +12,10 @@ import {
   Req,
   Request,
   UploadedFile,
-  UploadedFiles,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { InspectionService } from './inspection.service';
-import { CreatePassedInspectionDto } from './dto/create-passed-inspection.dto';
 import { UpdateInspectionDto } from './dto/update-inspection.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
 import { PoliciesGuard } from '../auth/guards/policies.guard';
@@ -27,12 +25,10 @@ import {
   Subjects,
 } from '../casl/casl-ability.factory/casl-ability.factory';
 import { Request as ExpressRequest } from 'express';
-import {
-  FileFieldsInterceptor,
-  FileInterceptor,
-} from '@nestjs/platform-express';
-import { CreateFailedInspectionDto } from './dto/create-failed-inspection.dto';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { CreateInspectionDto } from './dto/create-inspection.dto';
+import { CreatePassOrFailedInspectionDto } from './dto/create-pass-failed-inspection.dto';
+import { CreateGroupInspectionDto } from './dto/create-group-inspection.dto';
 
 @UseGuards(JwtAuthGuard, PoliciesGuard)
 @Controller('inspection')
@@ -57,6 +53,7 @@ export class InspectionController {
       return error;
     }
   }
+
   //
   // @CheckPolicies((ability) => ability.can(Action.create, Subjects.Inspection))
   // @Post('create/passed')
@@ -95,6 +92,27 @@ export class InspectionController {
   //   );
   // }
 
+  @CheckPolicies((ability) => ability.can(Action.create, Subjects.Inspection))
+  @UseInterceptors(FileInterceptor('descriptionAudio'))
+  @Post('create')
+  create(
+    @Body() createInspectionDto: CreatePassOrFailedInspectionDto,
+    @Request() req: ExpressRequest,
+    @UploadedFile() descriptionAudio: Express.Multer.File,
+    // @Query('denoise') denoise?: false,
+  ) {
+    let enableDenoise = false;
+    // if (denoise == true) {
+    //   enableDenoise = true
+    // }
+    return this.inspectionService.create(
+      createInspectionDto,
+      req,
+      descriptionAudio,
+      enableDenoise,
+    );
+  }
+
   // TODO: not-realtime inspection processing
   // TODO: add checkpolicies here
 
@@ -121,8 +139,23 @@ export class InspectionController {
       createInspectionDto,
       req,
       descriptionAudio,
-      denoise === 'false'
+      denoise === 'false',
     );
+  }
+
+  @CheckPolicies((ability) => ability.can(Action.create, Subjects.Inspection))
+  @UseInterceptors(FileInterceptor('descriptionAudio'))
+  @Post('create-group-inspection')
+  CreateGroupInspection(
+    @Body() createGroupInspectionDto: CreateGroupInspectionDto,
+    @Request() req: ExpressRequest,
+    @UploadedFile() descriptionAudio?: Express.Multer.File,
+    @Query('denoise') denoise?: string,
+  ) {
+    console.log("inside create group inspection");
+    console.log('dto is', createGroupInspectionDto)
+    // return 0;
+    return this.inspectionService.createGroupInspection( createGroupInspectionDto, req, descriptionAudio)
   }
 
   @Get('s3')

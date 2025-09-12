@@ -22,7 +22,6 @@ model Checklist {
   checklistId                 Int?
   xCord                       Float?                        @default(0) //TODO: find if float is suitable or other numeric type is required
   yCord                       Float?                        @default(0)
-
   // Back-relation for child items (optional field)
   childItems Checklist[] @relation("ParentChild")
 }
