@@ -84,7 +84,7 @@ export class ChecklistController {
   // }
   @CheckPolicies((ability) => ability.can(Action.read, Subjects.Checklist))
   @Get(':vin')
-  findOne(@Param('vin') vin: string, @Query('view') view: string) {
+  findOne(@Param('vin') vin: string, @Query('view') view?: string) {
     return this.checklistService.findOne(vin, view);
   }
 

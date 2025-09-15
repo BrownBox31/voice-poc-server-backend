@@ -139,43 +139,48 @@ export class ChecklistService {
    * @param modelId
    * @param view
    */
-  async findOne(vinNumber: string, view: string) {
-    if (!this.findDirectionInEnum(view.toUpperCase())) {
-      throw new BadRequestException(
-        'view must be one of  LEFT, RIGHT, TOP, BOTTOM',
-      );
+  async findOne(vinNumber: string, view?: string) {
+    console.log("modelId", vinNumber);
+
+    // Handle view logic only if view is provided
+    let viewEnum: ViewDirection | undefined;
+    if (view) {
+      const viewUpper = view.toUpperCase();
+
+      if (!this.findDirectionInEnum(viewUpper)) {
+        throw new BadRequestException(
+            'view must be one of LEFT, RIGHT, TOP, BOTTOM',
+        );
+      }
+
+      viewEnum = ViewDirection[viewUpper as keyof typeof ViewDirection];
     }
-    console.log("modelId", vinNumber)
-    const viewEnum =
-      ViewDirection[view.toUpperCase() as keyof typeof ViewDirection];
+
     const modelVinMap = await this.prisma.modelVinMap.findFirstOrThrow({
       where: {
         vin: String(vinNumber),
       },
     });
+
+    // Build `where` clause conditionally
+    const checklistWhere: any = {
+      model: modelVinMap.model,
+    };
+
+    if (viewEnum) {
+      checklistWhere.view = viewEnum;
+    }
+
     const modelChecklist = await this.prisma.checklist.findMany({
-      where: {
-        model: modelVinMap.model,
-        view: viewEnum,
-      },
+      where: checklistWhere,
       orderBy: {
         group: 'asc',
       },
     });
-    // const modelImage = await this.prisma.modelImageMap.findFirst({
-    //   where: {
-    //     model: modelVinMap.model,
-    //     view: viewEnum,
-    //   },
-    // });
-    // Websocket demo poc not required to use this endpoint
-    // this.websocketGateway.sendUpdateToClients({
-    //   type: 'checklist-get',
-    //   modelChecklist: modelChecklist,
-    //   modelImage: modelImage,
-    // });
+
     return modelChecklist;
   }
+
 
   /**
    *
