@@ -294,64 +294,80 @@ export class ResolutionService {
         ];
     }
 
-    const updatedIssue =
-      await this.prismaService.inspectionIssueResolution.update({
-        where: { id },
-        data: {
-          status: inspectionStatus ?? existingIssue.status,
-          issueDescription: issueDescription ?? existingIssue.issueDescription,
-          updatedBy: user.id,
-        },
-      });
+    const preUpdateStatus = existingIssue.status;
+    const preUpdateDescription = existingIssue.issueDescription;
 
-    // if comment is provided add the comment to comments table and bind to the issue
-    // TODO: add provision for comment transcript from audio clip
+    // Prepare data for updates
+    const updatedIssueData = {
+      status: inspectionStatus ?? existingIssue.status,
+      issueDescription: issueDescription ?? existingIssue.issueDescription,
+      updatedBy: user.id,
+    };
+
+    const trailData = {
+      inspectionIssueId: id,
+      description: `Status changed from "${preUpdateStatus}" to "${updatedIssueData.status}". Description changed from "${preUpdateDescription}" to "${updatedIssueData.issueDescription}".`,
+      createdBy: user.id,
+      createdAt: new Date(),
+    };
+
+    // Build transaction ops dynamically
+    const txOps: any[] = [
+      this.prismaService.inspectionIssueResolution.update({
+        where: { id },
+        data: updatedIssueData,
+      }),
+      this.prismaService.inspectionIssueResolutionTrail.create({
+        data: trailData,
+      }),
+    ];
+
     if (comments) {
-      await this.prismaService.inspectionResolutionComments.create({
-        data: {
-          inspectionIssueId: id,
-          comment: comments,
-          createdAt: new Date(),
-          type: 'RESOLUTION_COMMENT',
-        },
-      });
-
-      // FIX all starts from here
-      const issues =
-        await this.prismaService.inspectionIssueResolution.findMany({
-          where: { inspectionId: existingIssue.inspectionId },
-          select: { status: true },
-        });
-
-      // map issue statuses to results
-      const results = issues.map((i) =>
-        this.mapIssueStatusToResult(i.status as InspectionIssueStatus),
+      txOps.push(
+        this.prismaService.inspectionResolutionComments.create({
+          data: {
+            inspectionIssueId: id,
+            comment: comments,
+            createdAt: new Date(),
+            type: 'RESOLUTION_COMMENT',
+          },
+        }),
       );
+    }
 
-      let overall: 'PASS' | 'FAIL' | 'UNDER_PROGRESS' = 'UNDER_PROGRESS';
+    const [updatedIssue, createdTrail, createdComment] =
+      await this.prismaService.$transaction(txOps);
 
-      if (results.includes('FAIL')) {
-        overall = 'FAIL';
-      } else if (results.every((r) => r === 'PASS')) {
-        overall = 'PASS';
-        //TODO: this needs a better check
-        await this.prismaService.inspection.updateMany({
-          where: { vin: existingIssue.vin },
-          data: { result: overall, updatedBy: user.id, updatedAt: new Date() },
-        });
-      } else {
-        overall = 'UNDER_PROGRESS';
-      }
+    // Post-transaction logic (outside tx)
+    const issues = await this.prismaService.inspectionIssueResolution.findMany({
+      where: { inspectionId: existingIssue.inspectionId },
+      select: { status: true },
+    });
 
+    const results = issues.map((i) =>
+      this.mapIssueStatusToResult(i.status as InspectionIssueStatus),
+    );
 
+    let overall: 'PASS' | 'FAIL' | 'UNDER_PROGRESS' = 'UNDER_PROGRESS';
 
-      return this.prismaService.inspectionIssueResolution.findUnique({
-        where: { id },
-        select: { InspectionResolutionComments: true },
+    if (results.includes('FAIL')) {
+      overall = 'FAIL';
+    } else if (results.every((r) => r === 'PASS')) {
+      overall = 'PASS';
+      await this.prismaService.inspection.updateMany({
+        where: { vin: existingIssue.vin },
+        data: {
+          result: overall,
+          updatedBy: user.id,
+          updatedAt: new Date(),
+        },
       });
     }
 
-    return updatedIssue;
+    return this.prismaService.inspectionIssueResolution.findUnique({
+      where: { id },
+      select: { InspectionResolutionComments: true },
+    });
   }
 
   // TODO: update issue resolution with update going back to actual vin
@@ -448,5 +464,13 @@ export class ResolutionService {
       default:
         return 'UNDER_PROGRESS'; // still ongoing ⏳
     }
+  }
+
+  /**
+   * fetch trail of a particular inspection issue
+   * @param issueId
+   */
+  fetchIssueTrail(issueId: number) {
+    return 0;
   }
 }

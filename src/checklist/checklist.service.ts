@@ -140,7 +140,7 @@ export class ChecklistService {
    * @param view
    */
   async findOne(vinNumber: string, view?: string) {
-    console.log("modelId", vinNumber);
+    console.log('modelId', vinNumber);
 
     // Handle view logic only if view is provided
     let viewEnum: ViewDirection | undefined;
@@ -149,7 +149,7 @@ export class ChecklistService {
 
       if (!this.findDirectionInEnum(viewUpper)) {
         throw new BadRequestException(
-            'view must be one of LEFT, RIGHT, TOP, BOTTOM',
+          'view must be one of LEFT, RIGHT, TOP, BOTTOM',
         );
       }
 
@@ -180,7 +180,6 @@ export class ChecklistService {
 
     return modelChecklist;
   }
-
 
   /**
    *

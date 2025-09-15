@@ -152,10 +152,14 @@ export class InspectionController {
     @UploadedFile() descriptionAudio?: Express.Multer.File,
     @Query('denoise') denoise?: string,
   ) {
-    console.log("inside create group inspection");
-    console.log('dto is', createGroupInspectionDto)
+    console.log('inside create group inspection');
+    console.log('dto is', createGroupInspectionDto);
     // return 0;
-    return this.inspectionService.createGroupInspection( createGroupInspectionDto, req, descriptionAudio)
+    return this.inspectionService.createGroupInspection(
+      createGroupInspectionDto,
+      req,
+      descriptionAudio,
+    );
   }
 
   @Get('s3')

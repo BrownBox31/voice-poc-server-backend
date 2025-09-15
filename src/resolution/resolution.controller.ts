@@ -18,7 +18,10 @@ import { UpdateResolutionDto } from './dto/update-resolution.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
 import { PoliciesGuard } from '../auth/guards/policies.guard';
 import { CheckPolicies } from '../auth/decorators/policy.decorator';
-import { Action, Subjects } from '../casl/casl-ability.factory/casl-ability.factory';
+import {
+  Action,
+  Subjects,
+} from '../casl/casl-ability.factory/casl-ability.factory';
 import { Request as ExpressRequest } from 'express';
 import { CreateResolutionTrailDto } from './dto/create-resolution-trail.dto';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
@@ -26,8 +29,7 @@ import { FileFieldsInterceptor } from '@nestjs/platform-express';
 @UseGuards(JwtAuthGuard, PoliciesGuard)
 @Controller('resolution')
 export class ResolutionController {
-  constructor(private readonly resolutionService: ResolutionService) {
-  }
+  constructor(private readonly resolutionService: ResolutionService) {}
 
   // TODO: add Resolution as CASL subject
   @CheckPolicies((ability) => ability.can(Action.create, Subjects.Inspection))
@@ -84,7 +86,6 @@ export class ResolutionController {
     return this.resolutionService.findIssuesForvin(vin, parsedTake, parsedSkip);
   }
 
-
   /**
    * get issues for vin POC implementation
    * @param id
@@ -96,7 +97,7 @@ export class ResolutionController {
   findIssuesForVinV2(
     @Param('vin') vin: string,
     @Query() queryParams: Record<string, any>,
-  ){
+  ) {
     const { take = 100, skip = 0 } = queryParams;
     const parsedTake = Number(take);
     const parsedSkip = Number(skip);
@@ -104,7 +105,11 @@ export class ResolutionController {
       throw new BadRequestException('Invalid pagination parameters');
     }
     console.log('vin for this service is ', vin);
-    return this.resolutionService.findIssuesForvinV2(vin, parsedTake, parsedSkip);
+    return this.resolutionService.findIssuesForvinV2(
+      vin,
+      parsedTake,
+      parsedSkip,
+    );
   }
 
   @Patch('issues/:id')
@@ -119,5 +124,12 @@ export class ResolutionController {
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.resolutionService.remove(+id);
+  }
+
+  @CheckPolicies((ability) => ability.can(Action.read, Subjects.Inspection))
+  @Get('issues/:id/trail')
+  fetchIssueTrail(@Param('id') id: string) {
+    const issueNo = Number(id);
+    return this.resolutionService.fetchIssueTrail(issueNo);
   }
 }
