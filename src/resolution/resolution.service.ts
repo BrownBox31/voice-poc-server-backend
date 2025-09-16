@@ -471,6 +471,12 @@ export class ResolutionService {
    * @param issueId
    */
   fetchIssueTrail(issueId: number) {
-    return 0;
+    //   fetch issue trail
+    const inspectionIssueTrail =
+      this.prismaService.inspectionIssueResolutionTrail.findMany({
+        where: { inspectionIssueId: issueId },
+        orderBy: { createdAt: 'desc' },
+      });
+    return inspectionIssueTrail;
   }
 }
