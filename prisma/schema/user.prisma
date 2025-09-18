@@ -38,6 +38,8 @@ model User {
   createdInspectionSession       InspectionSession[]              @relation("inspectionSessionCreated")
   updatedInspectionSession       InspectionSession[]              @relation("inspectionSessionUpdated")
   InspectionIssueResolutionTrail InspectionIssueResolutionTrail[]
+  companyId Company @relation(references:[id], fields:[company])
+  company Int
 
   @@map("users")
 }

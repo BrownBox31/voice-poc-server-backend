@@ -16,6 +16,8 @@ import { ResolutionModule } from './resolution/resolution.module';
 import 'reflect-metadata';
 import { WorklineModule } from './workline/workline.module';
 import { WorkstationModule } from './workstation/workstation.module';
+import { CompanyModule } from './company/company.module';
+import { PlantModule } from './plant/plant.module';
 
 @Module({
   imports: [
@@ -32,6 +34,8 @@ import { WorkstationModule } from './workstation/workstation.module';
     ResolutionModule,
     WorklineModule,
     WorkstationModule,
+    CompanyModule,
+    PlantModule,
   ],
   controllers: [AppController],
   providers: [AppService, PrismaService, JwtService],

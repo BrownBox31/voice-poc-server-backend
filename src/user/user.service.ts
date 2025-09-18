@@ -32,6 +32,7 @@ export class UserService {
         email: createUserDto.email,
         password: hashedPassword,
         roleId: createUserDto.roleId,
+        company: createUserDto.companyId,
       },
     });
   }
@@ -173,5 +174,4 @@ export class UserService {
   remove(id: number) {
     return `This action removes a #${id} user`;
   }
-
 }
