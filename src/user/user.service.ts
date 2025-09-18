@@ -143,6 +143,7 @@ export class UserService {
         lastName: existingUser.lastName,
         password: existingUser.password,
         roleId: existingUser.roleId,
+        updatedAt: new Date(),
       },
     });
 

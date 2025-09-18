@@ -1,11 +1,11 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Patch,
-  Param,
+  Controller,
   Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
 } from '@nestjs/common';
 import { CompanyService } from './company.service';
 import { CreateCompanyDto } from './dto/create-company.dto';
@@ -20,10 +20,10 @@ export class CompanyController {
     return this.companyService.create(createCompanyDto);
   }
 
-  @Get()
-  findAll() {
-    return this.companyService.findAll();
-  }
+  // @Get()
+  // findAll() {
+  //   return this.companyService.findAll();
+  // }
 
   @Get(':id')
   findOne(@Param('id') id: string) {
