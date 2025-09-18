@@ -1,10 +1,13 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcryptjs';
 import prisma from '@prisma/client';
-import { NotFoundException } from '@nestjs/common';
 import { reqUser } from '../interfaces/req.user.interface';
 
 @Injectable()
@@ -55,6 +58,7 @@ export class UserService {
   async update(id: number, updateUserDto: UpdateUserDto): Promise<prisma.User> {
     const existingUser = await this.prisma.user.findUnique({
       where: { id },
+      include: { role: true },
     });
 
     if (!existingUser) {
@@ -80,6 +84,55 @@ export class UserService {
     }
     if (updateUserDto.roleId) {
       existingUser.roleId = updateUserDto.roleId;
+    }
+
+    if (updateUserDto.subjectAndActions) {
+      const validActions = await this.prisma.permission.findMany({
+        select: { action: true },
+        distinct: ['action'],
+      });
+      const validSubjects = await this.prisma.permission.findMany({
+        select: { subject: true },
+        distinct: ['subject'],
+      });
+
+      const validActionSet = new Set(validActions.map((a) => a.action));
+      const validSubjectSet = new Set(validSubjects.map((s) => s.subject));
+
+      for (const obj of updateUserDto.subjectAndActions) {
+        const { subject, type, actions } = obj;
+
+        if (!validSubjectSet.has(subject)) {
+          throw new BadRequestException(`Invalid subject: ${subject}`);
+        }
+
+        for (const action of actions) {
+          if (!validActionSet.has(action)) {
+            throw new BadRequestException(`Invalid action: ${action}`);
+          }
+
+          if (type === 'addition') {
+            // Check if already exists
+            const exists = await this.prisma.permission.findFirst({
+              where: { role: existingUser.roleId, subject, action },
+            });
+
+            if (!exists) {
+              await this.prisma.permission.create({
+                data: {
+                  role: existingUser.roleId,
+                  subject,
+                  action,
+                },
+              });
+            }
+          } else if (type === 'removal') {
+            await this.prisma.permission.deleteMany({
+              where: { role: existingUser.roleId, subject, action },
+            });
+          }
+        }
+      }
     }
 
     const updatedUser = await this.prisma.user.update({
@@ -120,4 +173,5 @@ export class UserService {
   remove(id: number) {
     return `This action removes a #${id} user`;
   }
+
 }

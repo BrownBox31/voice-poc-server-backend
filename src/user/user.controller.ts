@@ -107,6 +107,7 @@ export class UserController {
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
     try {
+      console.log("udpate user dto is ", updateUserDto);
       return this.userService.update(+id, updateUserDto);
     } catch (error) {
       console.log('error in update user controller patch', error);

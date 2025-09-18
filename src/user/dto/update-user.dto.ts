@@ -1,6 +1,12 @@
 import { PartialType } from '@nestjs/swagger';
 import { CreateUserDto } from './create-user.dto';
-import { IsOptional, IsString } from 'class-validator';
+import { IsArray, IsOptional, IsString } from 'class-validator';
+
+class subjectActionObject {
+  subject: string;
+  type: string;
+  actions: string[];
+}
 
 export class UpdateUserDto extends PartialType(CreateUserDto) {
   @IsString()
@@ -21,4 +27,8 @@ export class UpdateUserDto extends PartialType(CreateUserDto) {
   @IsString()
   @IsOptional()
   confirmPassword?: string;
+
+  @IsArray()
+  @IsOptional()
+  subjectAndActions?: subjectActionObject[];
 }
