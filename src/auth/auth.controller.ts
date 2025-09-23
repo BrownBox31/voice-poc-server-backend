@@ -33,6 +33,7 @@ export class AuthController {
         signInDto.email,
         signInDto.password,
         signInDto.workstation,
+        //   TODO: add companyID if required
       );
     } catch (error) {
       console.log('caught the error', error);

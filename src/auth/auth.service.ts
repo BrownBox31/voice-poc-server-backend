@@ -67,6 +67,7 @@ export class AuthService {
             permission: true,
           },
         },
+        // companyId: true,
       },
     });
     console.dir(user, { depth: null });
@@ -113,6 +114,7 @@ export class AuthService {
       roleId: number;
       createdAt: Date;
       updatedAt: Date | null;
+      company: number;
     },
     workstation?: Workstation | null,
   ): { accessToken: string; refreshToken: string } {
@@ -122,6 +124,7 @@ export class AuthService {
       email: user.email,
       role: user.roleId,
       workstation: workstation?.id || null,
+      companyId: user.company,
       // permissions:
       //   user.role.permission.map(
       //     (permission: {
