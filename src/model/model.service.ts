@@ -11,9 +11,11 @@ import { CreateModelVinMapDto } from './dto/create-model-vin-map.dto';
 import { CreateMultipleModelVinMapDto } from './dto/create-multiple-model-vin-map.dto';
 import { CreateModelChecklistItemMapDto } from './dto/create-model-checklist-item-map.dto';
 // import { WebsocketGateway } from 'src/websocket/websocket.gateway';
+import { S3Service } from '../utils/uploadToS3.service';
 
 @Injectable()
 export class ModelService {
+  s3Service = new S3Service();
   constructor(
     private prisma: PrismaService,
     // private websocketGateway: WebsocketGateway,
@@ -197,11 +199,19 @@ export class ModelService {
     // });
     // uploadedImages.push(uploadedImage);
     // }
-    const uploadedImage = await this.prisma.modelImageMap.create({
+    // TODO: images fall under model directory of voice-poc-bucket
+    const imageKey = 'model/' + modelId + items.view;
+    const uploadImage = await this.s3Service.uploadBuffer(
+      imageKey,
+      items.file.buffer,
+      items.file.mimetype,
+    );
+    console.log('items', items);
+    const uploadedImage: any = await this.prisma.modelImageMap.create({
       data: {
         model: Number(modelId),
         view: items.view,
-        imageUrl: 'imageurl',
+        imageUrl: uploadImage.url,
       },
     });
     return uploadedImage;
