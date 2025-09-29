@@ -33,11 +33,11 @@ export class WorklineController {
     @Body() createWorklineDto: CreateWorklineDto,
     @Request() req: ExpressRequest,
   ) {
-    // try {
-    return this.worklineService.create(createWorklineDto, req);
-    // } catch (error) {
-    //   return error;
-    // }
+    try {
+      return this.worklineService.create(createWorklineDto, req);
+    } catch (error) {
+      return error;
+    }
   }
 
   @CheckPolicies((ability) => ability.can(Action.read_all, Subjects.Workline))

@@ -28,18 +28,47 @@ export class WorklineService {
           createWorklineDto?.active?.toUpperCase() as keyof typeof worklineStatus
         ];
     }
-    const newWorkline = await this.prisma.workline.create({
-      data: {
-        line_no: createWorklineDto.lineNo,
-        line_name: createWorklineDto.lineName,
-        description: createWorklineDto.description,
-        // active: createWorklineDto.active.toUpperCase(), //TODO: change this to read from enum,
-        active: worklineStat,
-        created_at: new Date(),
-        createdBy: user.id,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      try {
+        const plantCompany = await tx.plant.findFirst({
+          where: {
+            id: createWorklineDto.plantNo,
+            company: user.company,
+          },
+        });
+        // TODO: update this error message for better clarification
+        if (!plantCompany)
+          throw new NotFoundException(
+            'no plant with this id exists for this company',
+          );
+        const newWorkline = await tx.workline.create({
+          data: {
+            line_no: createWorklineDto.lineNo,
+            line_name: createWorklineDto.lineName,
+            description: createWorklineDto.description,
+            active: worklineStat,
+            created_at: new Date(),
+            createdBy: user.id,
+          },
+        });
+        return newWorkline;
+      } catch (err) {
+        return err;
+      }
     });
-    return newWorkline;
+
+    // const newWorkline = await this.prisma.workline.create({
+    //   data: {
+    //     line_no: createWorklineDto.lineNo,
+    //     line_name: createWorklineDto.lineName,
+    //     description: createWorklineDto.description,
+    //     // active: createWorklineDto.active.toUpperCase(), //TODO: change this to read from enum,
+    //     active: worklineStat,
+    //     created_at: new Date(),
+    //     createdBy: user.id,
+    //     // company
+    //   },
+    // });
   }
 
   findAll(skip: number, take: number) {
