@@ -52,11 +52,6 @@ export class AuthService {
       email,
       password,
     );
-    // const user = await this.prisma.user.findUnique({
-    //   where: {
-    //     email: username,
-    //   },
-    // });
     const user = await this.prisma.user.findUnique({
       where: {
         email: email,
@@ -66,8 +61,15 @@ export class AuthService {
           include: {
             permission: true,
           },
+          omit: {
+            createdAt: true,
+            updatedAt: true,
+          },
         },
-        // companyId: true,
+      },
+      omit: {
+        createdAt: true,
+        updatedAt: true,
       },
     });
     console.dir(user, { depth: null });
@@ -110,10 +112,7 @@ export class AuthService {
       email: string;
       firstName: string | null;
       lastName: string | null;
-      password: string;
       roleId: number;
-      createdAt: Date;
-      updatedAt: Date | null;
       company: number;
     },
     workstation?: Workstation | null,
@@ -142,12 +141,12 @@ export class AuthService {
       //     }),
       //   ),
     };
-    console.log('user in generate tokens is ', user);
-    console.log('payload is ', payload);
-    console.log(
-      'access token secret',
-      this.configService.get('ACCESS_TOKEN_SECRET'),
-    );
+    // console.log('user in generate tokens is ', user);
+    // console.log('payload is ', payload);
+    // console.log(
+    //   'access token secret',
+    //   this.configService.get('ACCESS_TOKEN_SECRET'),
+    // );
     const accessToken = this.jwtService.sign(payload, {
       secret: this.configService.get('ACCESS_TOKEN_SECRET'),
       expiresIn: this.configService.get('ACCESS_TOKEN_EXPIRES_IN'),

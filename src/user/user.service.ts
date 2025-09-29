@@ -150,13 +150,13 @@ export class UserService {
     return updatedUser;
   }
 
-  async findIdWithRoleAndPermissions(userId: number): Promise<
-    | ({
-        [x: string]: any;
-      } & reqUser)
-    | null
-  > {
-    const userWithRoleAndPermissions = await this.prisma.user.findUnique({
+  /**
+   *
+   * @param userId
+   * returns: payload in req.user
+   */
+  async findIdWithRoleAndPermissions(userId: number): Promise<reqUser | null> {
+    const userWithRoleAndPermissions: any = await this.prisma.user.findUnique({
       where: {
         id: userId,
       },
@@ -165,7 +165,16 @@ export class UserService {
           include: {
             permission: true,
           },
+          omit: {
+            createdAt: true,
+            updatedAt: true,
+          },
         },
+      },
+      omit: {
+        createdAt: true,
+        updatedAt: true,
+        password: true,
       },
     });
 
