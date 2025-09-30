@@ -6,10 +6,11 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
-import { TokenExpiredError, JsonWebTokenError } from 'jsonwebtoken';
+import { JsonWebTokenError, TokenExpiredError } from 'jsonwebtoken';
 import { UserService } from '../../user/user.service';
-import { AccessTokenPayload } from '../interface/access.token.payload';
 import { ConfigService } from '@nestjs/config';
+import { reqUser } from '../../interfaces/req.user.interface';
+import { AccessTokenPayload } from '../interface/access.token.payload';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -25,6 +26,8 @@ export class JwtAuthGuard implements CanActivate {
     const ACCESS_TOKEN_SECRET: string | undefined = this.configService.get(
       'ACCESS_TOKEN_SECRET',
     );
+    // console.log('request', request);
+    // this is what actually decodes token
     if (!token) {
       throw new UnauthorizedException();
     }
@@ -36,9 +39,10 @@ export class JwtAuthGuard implements CanActivate {
         },
       );
       // request['user'] = payload;
-      const user = await this.userService.findIdWithRoleAndPermissions(
-        Number(payload.userId),
-      );
+      const user: reqUser | null =
+        await this.userService.findIdWithRoleAndPermissions(
+          Number(payload.userId),
+        );
       if (!user) {
         throw new UnauthorizedException('User not found');
       }

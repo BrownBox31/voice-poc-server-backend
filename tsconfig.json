@@ -21,7 +21,17 @@
     "typeRoots": [
       "node_modules/@types",
       "@types",
-      "./src/types"
+      "src/types"
     ]
-  }
+  },
+
+  "include": [
+    "src/types/",
+    "src/**/*"
+  ],
+  // type file has to be included manually in
+  // tsconfig file to be included in built application
+  "files": [
+    "src/types/global.d.ts"
+  ]
 }
