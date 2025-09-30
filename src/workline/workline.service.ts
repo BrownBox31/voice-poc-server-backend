@@ -8,6 +8,7 @@ import { Request as ExpressRequest } from 'express';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { UpdateWorklineDto } from './dto/update-workline.dto';
 import { worklineStatus } from '@prisma/client';
+import { reqUser } from '../interfaces/req.user.interface';
 
 @Injectable()
 export class WorklineService {
@@ -71,21 +72,73 @@ export class WorklineService {
     // });
   }
 
-  findAll(skip: number, take: number) {
-    // return `This action returns all workstation`;
-    const worklines = this.prisma.workline.findMany({
+  async findAll(
+    req: ExpressRequest,
+    skip: number,
+    take: number,
+    plantId: number,
+  ) {
+    if (!req.user) {
+      throw new UnauthorizedException('Unauthorized user in request');
+    }
+    const reqUser: any = req.user;
+    console.log('reqUser is ', reqUser);
+    // return 0;
+    const existingPlant = await this.prisma.plant.findUnique({
+      where: {
+        id: plantId,
+      },
+    });
+    if (!existingPlant) {
+      throw new NotFoundException('no plant with given id exists');
+    }
+    // if (req.user.company !== existingPlant.company) {
+    //   throw new UnauthorizedException(
+    //     'this plant does not belong in your company',
+    //   );
+    // }
+    const worklines = await this.prisma.workline.findMany({
+      omit: {
+        created_at: true,
+        createdBy: true,
+        updated_at: true,
+        deleted_at: true,
+        updatedBy: true,
+      },
+      where: {
+        plant: plantId,
+      },
       skip: skip,
       take: take,
     });
     return worklines;
   }
 
-  findOne(id: number) {
-    return this.prisma.workline.findUnique({
+  async findOne(req: ExpressRequest, id: number) {
+    if (!req.user) {
+      throw new UnauthorizedException('user not found in request');
+    }
+    // TODO: find out where the User is getting it's properties from
+    const requestUser: any = req.user;
+    console.log('requser is', requestUser);
+    const workline = await this.prisma.workline.findUnique({
       where: {
         id: id,
       },
+      include: {
+        plantId: true,
+      },
     });
+
+    if (!workline) {
+      throw new NotFoundException('No workline with given id exists');
+    }
+    if (workline.plantId.company !== requestUser.company) {
+      throw new NotFoundException(
+        'workline with given id does not exist in your organization',
+      );
+    }
+    return workline;
   }
 
   async update(

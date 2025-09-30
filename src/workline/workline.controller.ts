@@ -21,6 +21,7 @@ import {
 } from '../casl/casl-ability.factory/casl-ability.factory';
 import { Request as ExpressRequest } from 'express';
 import { UpdateWorklineDto } from './dto/update-workline.dto';
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 
 @Controller('workline')
 @UseGuards(JwtAuthGuard, PoliciesGuard)
@@ -42,7 +43,10 @@ export class WorklineController {
 
   @CheckPolicies((ability) => ability.can(Action.read_all, Subjects.Workline))
   @Get('all')
-  findAll(@Query() queryParams: Record<string, any>) {
+  findAll(
+    @Query() queryParams: Record<string, any>,
+    @Request() req: ExpressRequest,
+  ) {
     try {
       let take = 200;
       let skip = 0;
@@ -52,7 +56,11 @@ export class WorklineController {
       if (queryParams.skip) {
         skip = Number(queryParams.skip);
       }
-      return this.worklineService.findAll(take, skip);
+      if (!queryParams.plant) {
+        throw new BadRequestException('plant id is required');
+      }
+      const plantId = Number(queryParams.plant);
+      return this.worklineService.findAll(req, skip, take, plantId);
     } catch (error) {
       return error;
     }
@@ -60,9 +68,9 @@ export class WorklineController {
 
   @CheckPolicies((ability) => ability.can(Action.read, Subjects.Workline))
   @Get(':id')
-  findOne(@Param('id') id: string) {
+  findOne(@Param('id') id: string, @Request() req: ExpressRequest) {
     try {
-      return this.worklineService.findOne(+id);
+      return this.worklineService.findOne(req, +id);
     } catch (error) {
       return error;
     }
