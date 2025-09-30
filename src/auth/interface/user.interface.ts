@@ -1,11 +1,11 @@
 import { User as PrismaUser } from '@prisma/client';
 
-interface Permission {
+export interface Permission {
   action: string;
   subject: string;
 }
 
-interface Role {
+export interface Role {
   id: number;
   identifier: string;
   label: string;

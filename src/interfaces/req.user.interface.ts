@@ -1,5 +1,8 @@
+import { User as PrismaUser } from '@prisma/client';
+
+// export interface reqUser extends PrismaUser {
 export interface reqUser {
-  id: number;
+  userId: number;
   email: string;
   firstName: string | null;
   lastName: string | null;

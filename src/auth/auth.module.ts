@@ -4,7 +4,7 @@ import { AuthController } from './auth.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { CaslModule } from '../casl/casl.module';
 import { JwtModule } from '@nestjs/jwt';
-import { JwtStrategy } from './strategies/jwt.strategy';
+// import { JwtStrategy } from './strategies/jwt.strategy';
 import { PoliciesGuard } from './guards/policies.guard';
 import { JwtAuthGuard } from './guards/jwt.auth.guard';
 import { CaslAbilityFactory } from '../casl/casl-ability.factory/casl-ability.factory';
@@ -24,7 +24,7 @@ import { PassportModule } from '@nestjs/passport';
   providers: [
     AuthService,
     PrismaService,
-    JwtStrategy,
+    // JwtStrategy,
     JwtAuthGuard,
     CaslAbilityFactory,
     PoliciesGuard,

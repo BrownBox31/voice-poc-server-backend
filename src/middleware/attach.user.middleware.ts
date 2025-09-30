@@ -26,7 +26,8 @@ export class AttachUserMiddleware implements NestMiddleware {
       }
 
       const token = authHeader.split(' ')[1];
-      const decodedToken = this.jwtService.verify(token, {
+      // this is what performs validate on jwt token
+      const decodedToken: reqUser = this.jwtService.verify(token, {
         secret: this.configService.getOrThrow<string>('ACCESS_TOKEN_SECRET'),
       });
 

@@ -20,7 +20,8 @@
     "noFallthroughCasesInSwitch": false,
     "typeRoots": [
       "node_modules/@types",
-      "@types"
+      "@types",
+      "./src/types"
     ]
   }
 }
