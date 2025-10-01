@@ -81,9 +81,7 @@ export class WorklineService {
     if (!req.user) {
       throw new UnauthorizedException('Unauthorized user in request');
     }
-    const reqUser: any = req.user;
-    console.log('reqUser is ', reqUser);
-    // return 0;
+    const requestUser: reqUser = req.user;
     const existingPlant = await this.prisma.plant.findUnique({
       where: {
         id: plantId,
@@ -92,11 +90,11 @@ export class WorklineService {
     if (!existingPlant) {
       throw new NotFoundException('no plant with given id exists');
     }
-    // if (req.user.company !== existingPlant.company) {
-    //   throw new UnauthorizedException(
-    //     'this plant does not belong in your company',
-    //   );
-    // }
+    if (requestUser.company !== existingPlant.company) {
+      throw new UnauthorizedException(
+        'this plant does not belong in your company',
+      );
+    }
     const worklines = await this.prisma.workline.findMany({
       omit: {
         created_at: true,
@@ -118,8 +116,7 @@ export class WorklineService {
     if (!req.user) {
       throw new UnauthorizedException('user not found in request');
     }
-    // TODO: find out where the User is getting it's properties from
-    const requestUser: any = req.user;
+    const requestUser: reqUser = req.user;
     console.log('requser is', requestUser);
     const workline = await this.prisma.workline.findUnique({
       where: {
