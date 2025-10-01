@@ -1,17 +1,12 @@
 import {
   IsNotEmpty,
   IsNumber,
-  IsObject,
   IsString,
   IsBoolean,
   IsOptional,
 } from 'class-validator';
 
 export class UpdateChecklistDto {
-  // @IsNotEmpty()
-  // @IsNumber()
-  // modelId: number;
-
   @IsNotEmpty()
   @IsString()
   @IsOptional()
@@ -36,7 +31,6 @@ export class UpdateChecklistDto {
   @IsOptional()
   parentId: number;
 
-  // @IsNotEmpty()
   @IsString()
   @IsOptional()
   group: string;
@@ -49,7 +43,4 @@ export class UpdateChecklistDto {
   @IsNumber()
   @IsOptional()
   modelId: number;
-
-  // @IsNumber()
-  // checklistId: number;
 }
