@@ -20,11 +20,6 @@ export class CompanyController {
     return this.companyService.create(createCompanyDto);
   }
 
-  // @Get()
-  // findAll() {
-  //   return this.companyService.findAll();
-  // }
-
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.companyService.findOne(+id);

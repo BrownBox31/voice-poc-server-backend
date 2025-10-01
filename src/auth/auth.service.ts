@@ -3,8 +3,6 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { CreateAuthDto } from './dto/create-auth.dto';
-import { UpdateAuthDto } from './dto/update-auth.dto';
 import { LoginResponse } from './interface/response.login.interface';
 import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcryptjs';
@@ -21,37 +19,11 @@ export class AuthService {
     private configService: ConfigService,
   ) {}
 
-  create(createAuthDto: CreateAuthDto) {
-    return 'This action adds a new auth';
-  }
-
-  findAll() {
-    return `This action returns all auth`;
-  }
-
-  findOne(id: number) {
-    return `This action returns a #${id} auth`;
-  }
-
-  update(id: number, updateAuthDto: UpdateAuthDto) {
-    return `This action updates a #${id} auth`;
-  }
-
-  remove(id: number) {
-    return `This action removes a #${id} auth`;
-  }
-
   async signIn(
     email: string,
     password: string,
     workstation?: number,
   ): Promise<LoginResponse> {
-    // try {
-    console.log(
-      'inside signin service username and password is',
-      email,
-      password,
-    );
     const user = await this.prisma.user.findUnique({
       where: {
         email: email,
@@ -72,7 +44,6 @@ export class AuthService {
         updatedAt: true,
       },
     });
-    console.dir(user, { depth: null });
     if (!user) {
       throw new NotFoundException('user not found');
     }
@@ -98,12 +69,6 @@ export class AuthService {
     return this.generateTokens(user, validWorkstation);
   }
 
-  // catch (error) {
-  //   console.log('error in signin service', error);
-  //   throw new Error('Invalid username or password. Please try again');
-  // }
-  // }
-
   generateTokens(
     user: {
       [x: string]: any;
@@ -117,7 +82,6 @@ export class AuthService {
     },
     workstation?: Workstation | null,
   ): { accessToken: string; refreshToken: string } {
-    // console.dir(user, { depth: null });
     const payload: AccessTokenPayload = {
       userId: user.id,
       email: user.email,
@@ -141,12 +105,6 @@ export class AuthService {
       //     }),
       //   ),
     };
-    // console.log('user in generate tokens is ', user);
-    // console.log('payload is ', payload);
-    // console.log(
-    //   'access token secret',
-    //   this.configService.get('ACCESS_TOKEN_SECRET'),
-    // );
     const accessToken = this.jwtService.sign(payload, {
       secret: this.configService.get('ACCESS_TOKEN_SECRET'),
       expiresIn: this.configService.get('ACCESS_TOKEN_EXPIRES_IN'),
