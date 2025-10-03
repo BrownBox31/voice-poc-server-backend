@@ -150,10 +150,19 @@ export class WorklineService {
     const existingWorkline = await this.prisma.workline.findUnique({
       where: {
         id: id,
+        plant: updateWorklineDto.plantNo,
+      },
+      include: {
+        plantId: true,
       },
     });
     if (!existingWorkline) {
       throw new NotFoundException('workline wit given ID does not exist');
+    }
+    if (existingWorkline.plantId.company != user.company) {
+      throw new NotFoundException(
+        'this workline does not belong to your company',
+      );
     }
     let activeStat: worklineStatus = 'UNDEFINED';
     const { lineNo, lineName, description, active } = updateWorklineDto;
@@ -177,7 +186,6 @@ export class WorklineService {
       data: dataToUpdate,
     });
     return updatedWorkline;
-    return `This action updates a #${id} workstation`;
   }
 
   remove(id: number) {
