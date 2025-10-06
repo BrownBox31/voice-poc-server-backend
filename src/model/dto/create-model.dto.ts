@@ -30,4 +30,7 @@ export class CreateModelDto {
   // @IsDate()
   //TODO: find a better way to handle dates in validation
   modelYear: Date;
+
+  @IsNotEmpty()
+  companyId: number;
 }

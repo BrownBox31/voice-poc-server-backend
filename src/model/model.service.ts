@@ -16,6 +16,7 @@ import { S3Service } from '../utils/uploadToS3.service';
 @Injectable()
 export class ModelService {
   s3Service = new S3Service();
+
   constructor(
     private prisma: PrismaService,
     // private websocketGateway: WebsocketGateway,
@@ -35,6 +36,7 @@ export class ModelService {
         modelMaker: createModelDto.modelMaker,
         createdBy: user?.id,
         created_at: new Date(),
+        company: createModelDto.companyId,
       },
     });
     if (!newModel) {
@@ -98,11 +100,17 @@ export class ModelService {
     }
 
     const existingModel = await this.prisma.model.findUnique({
-      where: { id },
+      where: { id: id, company: user.company },
     });
 
     if (!existingModel) {
       throw new NotFoundException('Model with the given ID does not exist');
+    }
+
+    if (existingModel.company != user.company) {
+      throw new UnauthorizedException(
+        'Cannot update a model which does not belong to your company',
+      );
     }
 
     const { modelName, modelCode, modelYear, modelMaker } = updateModelDto;

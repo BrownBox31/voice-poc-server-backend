@@ -9,4 +9,5 @@ updated_at       DateTime?
 deleted_at       DateTime?
 Plant Plant[]
 User User[]
+Model Model[]
 }
