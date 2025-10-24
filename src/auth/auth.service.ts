@@ -79,6 +79,7 @@ export class AuthService {
       lastName: string | null;
       roleId: number;
       company: number;
+      // roleIdentifier: string;
     },
     workstation?: Workstation | null,
   ): { accessToken: string; refreshToken: string } {
@@ -88,22 +89,22 @@ export class AuthService {
       role: user.roleId,
       workstation: workstation?.id || null,
       companyId: user.company,
-      // permissions:
-      //   user.role.permission.map(
-      //     (permission: {
-      //       id: number;
-      //       subject: string;
-      //       actionId: number;
-      //       role: number;
-      //       action: {
-      //         id: number;
-      //         name: string;
-      //       };
-      //     }) => ({
-      //       action: permission.action.name,
-      //       subject: permission.subject,
-      //     }),
-      //   ),
+      roleIdentifier: user.role.identifier,
+      permissions: user.role.permission.map(
+        (permission: {
+          id: number;
+          subject: string;
+          actionId: number;
+          role: number;
+          action: {
+            id: number;
+            name: string;
+          };
+        }) => ({
+          action: permission.action.name,
+          subject: permission.subject,
+        }),
+      ),
     };
     const accessToken = this.jwtService.sign(payload, {
       secret: this.configService.get('ACCESS_TOKEN_SECRET'),
