@@ -1179,8 +1179,29 @@ export class InspectionService {
     return `This action returns all inspection`;
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} inspection`;
+  findOne(vin: string) {
+    // return `This action returns a #${id} inspection`;
+    const inspectionForVin = this.prisma.inspection.findMany({
+      where: {
+        vin: vin,
+      },
+      include: {
+        checklistItemId: true,
+        //  {
+        //   select:{
+        //     item_name: true
+        //   }
+        // }
+        createdByUserId: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+          },
+        },
+      },
+    });
+    return inspectionForVin;
   }
 
   update(id: number, updateInspectionDto: UpdateInspectionDto) {

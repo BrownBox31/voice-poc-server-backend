@@ -187,10 +187,10 @@ export class InspectionController {
   //   }
   // }
 
-  @CheckPolicies((ability) => ability.can(Action.update, Subjects.Inspection))
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.inspectionService.findOne(+id);
+  @CheckPolicies((ability) => ability.can(Action.read, Subjects.Inspection))
+  @Get('vin')
+  findOne(@Param('vin') vin: string) {
+    return this.inspectionService.findOne(vin);
   }
 
   @CheckPolicies((ability) => ability.can(Action.update, Subjects.Inspection))

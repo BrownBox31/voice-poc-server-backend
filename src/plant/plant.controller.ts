@@ -36,7 +36,7 @@ export class PlantController {
     return this.plantService.create(createPlantDto, req);
   }
 
-  @Get()
+  @Get('all')
   findAll() {
     return this.plantService.findAll();
   }

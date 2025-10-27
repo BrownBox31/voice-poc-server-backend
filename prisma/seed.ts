@@ -11,16 +11,16 @@ async function main() {
       label: 'administrator',
     },
   });
-  
+
   const rootCompany = await prisma.company.create({
     data: {
       name: 'supportcompany',
       address: 'support address',
       description: 'support company',
       display_name: 'support company',
-      created_at: new Date()
+      created_at: new Date(),
     },
-  })
+  });
   const roles = await prisma.role.createMany({
     data: [
       // { identifier: 'admin', label: 'administrator' },
@@ -225,22 +225,18 @@ async function main() {
 
   const password = 'Admin@support';
   const saltRounds = 10;
-  const hashedPassword = await bcrypt.hash(
-    password,
-    saltRounds
-  );
+  const hashedPassword = await bcrypt.hash(password, saltRounds);
   const supportUser = await prisma.user.create({
-    data:{
-      email: 'admin@suport.com',
+    data: {
+      email: 'admin@support.com',
       firstName: 'support',
       lastName: 'admin',
       roleId: 1,
       password: hashedPassword,
       createdAt: new Date(),
-      company: 1
-
-    }
-  })
+      company: 1,
+    },
+  });
   console.log('inserted', { adminRole, roles, actions, permissions });
 }
 

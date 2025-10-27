@@ -82,44 +82,48 @@ export class AuthService {
       // roleIdentifier: string;
     },
     workstation?: Workstation | null,
-  ): { accessToken: string; refreshToken: string } {
-    const payload: AccessTokenPayload = {
-      userId: user.id,
-      email: user.email,
-      role: user.roleId,
-      workstation: workstation?.id || null,
-      companyId: user.company,
-      roleIdentifier: user.role.identifier,
-      permissions: user.role.permission.map(
-        (permission: {
-          id: number;
-          subject: string;
-          actionId: number;
-          role: number;
-          action: {
+  ): { accessToken: string; refreshToken: string } | any {
+    try {
+      const payload: AccessTokenPayload = {
+        userId: user.id,
+        email: user.email,
+        role: user.roleId,
+        workstation: workstation?.id || null,
+        companyId: user.company,
+        roleIdentifier: user.role.identifier,
+        permissions: user.role.permission.map(
+          (permission: {
             id: number;
-            name: string;
-          };
-        }) => ({
-          action: permission.action.name,
-          subject: permission.subject,
-        }),
-      ),
-    };
-    const accessToken = this.jwtService.sign(payload, {
-      secret: this.configService.get('ACCESS_TOKEN_SECRET'),
-      expiresIn: this.configService.get('ACCESS_TOKEN_EXPIRES_IN'),
-    });
+            subject: string;
+            actionId: number;
+            role: number;
+            action: {
+              id: number;
+              name: string;
+            };
+          }) => ({
+            action: permission.action.name,
+            subject: permission.subject,
+          }),
+        ),
+      };
+      const accessToken = this.jwtService.sign(payload, {
+        secret: this.configService.get('ACCESS_TOKEN_SECRET'),
+        expiresIn: this.configService.get('ACCESS_TOKEN_EXPIRES_IN'),
+      });
 
-    const refreshToken = this.jwtService.sign(payload, {
-      secret: this.configService.get('REFRESH_TOKEN_SECRET'),
-      expiresIn: this.configService.get('REFRESH_TOKEN_EXPIRES_IN'),
-    });
+      const refreshToken = this.jwtService.sign(payload, {
+        secret: this.configService.get('REFRESH_TOKEN_SECRET'),
+        expiresIn: this.configService.get('REFRESH_TOKEN_EXPIRES_IN'),
+      });
 
-    if (!accessToken) {
-      throw new Error('Token generation failed');
+      if (!accessToken) {
+        throw new Error('Token generation failed');
+      }
+      return { accessToken, refreshToken };
+    } catch (err) {
+      console.error('error in generate tokens', err);
     }
-    return { accessToken, refreshToken };
   }
 
   verifyToken(token: string, isAccessToken: boolean) {
@@ -135,7 +139,7 @@ export class AuthService {
   }
 
   async validateRefreshToken(token: string): Promise<{
-    accessToken: string;
+    // accessToken: string;
     refreshToken: string;
   }> {
     const decodedRefreshToken = this.jwtService.verify(token, {
@@ -147,7 +151,26 @@ export class AuthService {
     }
 
     const userId = decodedRefreshToken?.userId;
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    const user = await this.prisma.user.findUnique({
+      where: {
+        id: userId,
+      },
+      include: {
+        role: {
+          include: {
+            permission: true,
+          },
+          omit: {
+            createdAt: true,
+            updatedAt: true,
+          },
+        },
+      },
+      omit: {
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
     if (!user) {
       throw new NotFoundException('User with given id not found');
     }
