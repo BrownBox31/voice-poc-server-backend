@@ -8,7 +8,7 @@ import {
   Patch,
   Post,
   Query,
-  Request,
+  Request, UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { Request as ExpressRequest } from 'express';
@@ -100,9 +100,12 @@ export class ModelController {
    */
   @CheckPolicies((ability) => ability.can(Action.read, Subjects.Model))
   @Get('all')
-  findAll(@Query() queryParams: Record<string, any>) {
+  findAll(@Query() queryParams: Record<string, any>,
+  @Request() req: ExpressRequest) {
     console.log('inside findAll');
     try {
+      const user = req.user
+      if(!user) throw new UnauthorizedException("user is requried")
       let take = 200;
       let skip = 0;
       if (queryParams.take) {
@@ -111,7 +114,8 @@ export class ModelController {
       if (queryParams.skip) {
         skip = Number(queryParams.skip);
       }
-      return this.modelService.findAll(skip, take);
+      let companyId = user.company;
+      return this.modelService.findAll(companyId, skip, take);
     } catch (error) {
       if (error instanceof NotFoundException) {
         return error;
