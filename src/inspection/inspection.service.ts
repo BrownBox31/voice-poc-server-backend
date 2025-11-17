@@ -21,6 +21,7 @@ import * as path from 'path';
 import { Request as ExpressRequest } from 'express';
 import { CreatePassOrFailedInspectionDto } from './dto/create-pass-failed-inspection.dto';
 import { CreateGroupInspectionDto } from './dto/create-group-inspection.dto';
+import { CreateExpertInspectionDto } from './dto/create-expert-inspection.dto';
 
 @Injectable()
 // TODO: add validation for result enum, presense of workstation and checklistitemmap
@@ -1173,6 +1174,111 @@ export class InspectionService {
       },
       { timeout: 20000 },
     );
+  }
+
+  async createExpertInspection(
+    createExpertInspectionDto: CreateExpertInspectionDto,
+    req: any,
+    descriptionAudio: Express.Multer.File,
+  ) {
+    if (!req.user) throw new UnauthorizedException('User not found in request');
+    const user = req.user;
+    const { vinNumber, workstationId, view } = createExpertInspectionDto;
+
+    if (!vinNumber) throw new BadRequestException('vinNumber is required');
+
+    return this.prisma.$transaction(async (tx) => {
+      try {
+        const vinModelExist = await tx.modelVinMap.findFirst({
+          where: {
+            vin: vinNumber,
+          },
+        });
+
+        /**
+         * TODO: remove vin bypass once vin map input is finalized
+         */
+        if (!vinModelExist) {
+          await tx.modelVinMap.create({
+            data: {
+              vin: vinNumber,
+              model: 1,
+              production_date: new Date(),
+              created_at: new Date(),
+            },
+          });
+        }
+
+        const lastSession = await tx.inspectionSession.findFirst({
+          where: { vin: vinNumber },
+          orderBy: { sessionNumber: 'desc' },
+          select: { sessionNumber: true },
+        });
+
+        const nextSessionNumber = lastSession
+          ? lastSession.sessionNumber + 1
+          : 1;
+
+        // 1) Create InspectionSession
+        const session = await tx.inspectionSession.create({
+          data: {
+            vin: vinNumber,
+            workstationId: Number(workstationId),
+            createdBy: user.id,
+            sessionNumber: nextSessionNumber,
+          },
+        });
+
+        // 2) Fetch checklist items for this VIN + view
+        const vinModel: any = await tx.modelVinMap.findFirstOrThrow({
+          where: { vin: vinNumber },
+        });
+
+        if (!this.findDirectionInEnum(view.toUpperCase())) {
+          throw new BadRequestException(
+            "view must be one of 'LEFT', 'RIGHT', 'TOP', 'BOTTOM'",
+          );
+        }
+
+        const viewDir: ViewDirection =
+          ViewDirection[view.toUpperCase() as keyof typeof ViewDirection];
+
+        const checklistItems: any = await tx.checklist.findMany({
+          where: {
+            model: vinModel.modelId,
+            view: viewDir,
+          },
+        });
+
+        // 3) Create Inspection rows under this session
+        const inspectionsCreated = [];
+        for (const item of checklistItems) {
+          const inspection = await tx.inspection.create({
+            data: {
+              sessionId: session.id,
+              checklistItem: item.id,
+              result: 'UNDER_PROGRESS',
+              createdBy: user.id,
+              vin: vinNumber,
+              workstationId: Number(workstationId),
+              createdAt: new Date(),
+            },
+          });
+          inspectionsCreated.push(inspection);
+        }
+
+        /**
+         * TODO: replace google's speech to text api
+         *  call with local speech to text script once
+         *  provided.
+         *  extract speech to text transcript from it and
+         *  perform further operations
+         */
+        return 0;
+      } catch (e) {
+        return e;
+      }
+    });
   }
 
   findAll() {
