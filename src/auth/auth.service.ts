@@ -91,21 +91,21 @@ export class AuthService {
         workstation: workstation?.id || null,
         companyId: user.company,
         roleIdentifier: user.role.identifier,
-        permissions: user.role.permission.map(
-          (permission: {
-            id: number;
-            subject: string;
-            actionId: number;
-            role: number;
-            action: {
-              id: number;
-              name: string;
-            };
-          }) => ({
-            action: permission.action.name,
-            subject: permission.subject,
-          }),
-        ),
+        // permissions: user.role.permission.map(
+        //   (permission: {
+        //     id: number;
+        //     subject: string;
+        //     actionId: number;
+        //     role: number;
+        //     action: {
+        //       id: number;
+        //       name: string;
+        //     };
+        //   }) => ({
+        //     action: permission.action.name,
+        //     subject: permission.subject,
+        //   }),
+        // ),
       };
       const accessToken = this.jwtService.sign(payload, {
         secret: this.configService.get('ACCESS_TOKEN_SECRET'),
@@ -175,5 +175,44 @@ export class AuthService {
       throw new NotFoundException('User with given id not found');
     }
     return this.generateTokens(user);
+  }
+
+  async getUserPermissions(req: any) {
+    const user:any = req.user;
+    if (!user) throw new UnauthorizedException('user not found in request');
+
+    try {
+      console.log("req.user", req.user)
+      const userPermissions = this.prisma.user.findUnique({
+        where: {
+          id: user.id,
+          // id: 1
+        },
+        include: {
+          role: {
+            include: {
+              permission: true,
+            },
+            omit: {
+              createdAt: true,
+              updatedAt: true,
+            },
+          },
+        },
+        omit: {
+          createdAt: true,
+          updatedAt: true,
+          password: true,
+          email: true,
+          firstName: true,
+          lastName: true
+        },
+      });
+
+      if (!userPermissions) throw new NotFoundException('user not found');
+      return userPermissions
+    } catch (e) {
+      return e;
+    }
   }
 }

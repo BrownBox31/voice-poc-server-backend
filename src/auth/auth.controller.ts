@@ -4,11 +4,15 @@ import {
   Body,
   NotFoundException,
   UnauthorizedException,
+  Get,
+  Request, UseGuards,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { signinDto } from './dto/signinDto';
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { LoginResponse } from './interface/response.login.interface';
+import { Request as ExpressRequest} from 'express';
+import {JwtAuthGuard} from "./guards/jwt.auth.guard";
 
 @Controller('auth')
 export class AuthController {
@@ -90,5 +94,16 @@ export class AuthController {
         );
       }
     }
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('user-permissions')
+  async userPermissions(
+    @Request() req:ExpressRequest
+  ) : Promise<any> {
+    console.log("inside user-permissions");
+    // TODO: replace with actual service call
+    // return 0
+    return this.authService.getUserPermissions(req);
   }
 }

@@ -5,5 +5,5 @@ export interface AccessTokenPayload {
   workstation?: number | null;
   companyId: number;
   roleIdentifier: string;
-  permissions: any;
+  // permissions: any;
 }
