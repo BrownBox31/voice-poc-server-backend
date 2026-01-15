@@ -33,7 +33,7 @@ import { reqUser } from '../interfaces/req.user.interface';
 export class UserController {
   constructor(private readonly userService: UserService) {}
 
-  // @CheckPolicies((ability) => ability.can(Action.create, Subjects.User))
+  @CheckPolicies((ability) => ability.can(Action.create, Subjects.User))
   @Post('create')
   create(@Body() createUserDto: CreateUserDto) {
     try {

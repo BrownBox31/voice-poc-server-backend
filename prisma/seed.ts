@@ -1,6 +1,13 @@
-import { PrismaClient } from '@prisma/client';
+// import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../src/generated/client'
 import * as bcrypt from 'bcryptjs';
-const prisma = new PrismaClient();
+// const prisma = new PrismaClient();
+import { PrismaPg} from '@prisma/adapter-pg';
+
+const adapter = new PrismaPg({
+  connectionString: process.env.DATABASE_URL
+})
+const prisma = new PrismaClient({adapter})
 
 async function main() {
   const adminRole = await prisma.role.upsert({

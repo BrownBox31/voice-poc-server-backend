@@ -24,8 +24,8 @@
     "@aws-sdk/client-s3": "^3.859.0",
     "@aws-sdk/credential-providers": "^3.864.0",
     "@aws-sdk/lib-storage": "^3.864.0",
-    "@casl/ability": "^6.7.3",
-    "@casl/prisma": "^1.5.1",
+    "@casl/ability": "^6.7.5",
+    "@casl/prisma": "^1.6.0",
     "@ffmpeg-installer/ffmpeg": "^1.1.0",
     "@google-cloud/speech": "^7.2.0",
     "@google-cloud/storage": "^7.16.0",
@@ -36,7 +36,8 @@
     "@nestjs/mapped-types": "*",
     "@nestjs/platform-express": "^11.0.1",
     "@nestjs/swagger": "^11.1.6",
-    "@prisma/client": "^6.16.2",
+    "@prisma/adapter-pg": "^7.2.0",
+    "@prisma/client": "^7.2.0",
     "@smithy/types": "^4.3.2",
     "@types/bcryptjs": "^2.4.6",
     "@types/multer": "^1.4.12",
@@ -53,6 +54,7 @@
     "passport-jwt": "^4.0.1",
     "pg": "^8.15.6",
     "prettier-plugin-prisma": "^5.0.0",
+    "prisma": "^7.2.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "winston": "^3.17.0",
@@ -104,7 +106,7 @@
     "testEnvironment": "node"
   },
   "prisma": {
-    "schema": "./prisma/schema/",
+    "schema": "./prisma/",
     "seed": "ts-node ./prisma/seed.ts"
   }
 }
