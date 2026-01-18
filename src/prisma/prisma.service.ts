@@ -10,7 +10,7 @@ export class PrismaService
   constructor() {
     super({
       adapter: new PrismaPg({
-        url: process.env.DATABASE_URL,
+        connectionString: process.env.DATABASE_URL,
       }),
       log: ['query', 'info', 'warn', 'error'],
     });
