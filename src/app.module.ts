@@ -18,6 +18,10 @@ import { WorklineModule } from './workline/workline.module';
 import { WorkstationModule } from './workstation/workstation.module';
 import { CompanyModule } from './company/company.module';
 import { PlantModule } from './plant/plant.module';
+import { ScheduleModule } from '@nestjs/schedule';
+import { InspectionAudioCron } from './inspection-audio-cron/inspection-audio-cron.service';
+import { VoiceModule } from './utils/pythonstt.module';
+import { AnalyticsModule } from './analytics/analytics.module';
 
 @Module({
   imports: [
@@ -36,8 +40,11 @@ import { PlantModule } from './plant/plant.module';
     WorkstationModule,
     CompanyModule,
     PlantModule,
+    VoiceModule,
+    ScheduleModule.forRoot(),
+    AnalyticsModule
   ],
   controllers: [AppController],
-  providers: [AppService, PrismaService, JwtService],
+  providers: [AppService, PrismaService, JwtService, InspectionAudioCron],
 })
 export class AppModule {}

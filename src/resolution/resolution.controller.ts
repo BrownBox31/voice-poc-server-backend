@@ -25,11 +25,12 @@ import {
 import { Request as ExpressRequest } from 'express';
 import { CreateResolutionTrailDto } from './dto/create-resolution-trail.dto';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import { CreateResolutionDto } from './dto/create-resolution.dto';
 
 @UseGuards(JwtAuthGuard, PoliciesGuard)
 @Controller('resolution')
 export class ResolutionController {
-  constructor(private readonly resolutionService: ResolutionService) {}
+  constructor(private readonly resolutionService: ResolutionService) { }
 
   // TODO: add Resolution as CASL subject
   @CheckPolicies((ability) => ability.can(Action.create, Subjects.Inspection))
@@ -53,6 +54,15 @@ export class ResolutionController {
       files.resolutionAudio,
     );
   }
+
+  @Post('create/issue')
+  createTrailDescriptionOnly(
+  @Body() dto: CreateResolutionDto,
+  @Request() req: ExpressRequest,
+) {
+  return this.resolutionService.createIssueWithComment(dto, req);
+}
+
 
   @Get()
   findAll() {
@@ -121,10 +131,16 @@ export class ResolutionController {
     return this.resolutionService.update(+id, updateResolutionDto, req);
   }
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.resolutionService.remove(+id);
-  }
+  // @Delete(':id')
+  // remove(@Param('id') id: string) {
+  //   return this.resolutionService.remove(+id);
+  // }
+
+@Delete(':id')
+async deleteIssue(@Param('id') id: string) {
+  return this.resolutionService.softDeleteIssue(Number(id));
+}
+
 
   @CheckPolicies((ability) => ability.can(Action.read, Subjects.Inspection))
   @Get('issues/:id/trail')
@@ -133,3 +149,4 @@ export class ResolutionController {
     return this.resolutionService.fetchIssueTrail(issueNo);
   }
 }
+

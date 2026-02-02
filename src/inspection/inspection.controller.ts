@@ -1,16 +1,20 @@
 // import { Multer } from 'multer';
+import * as fs from 'fs';
+import { Response } from 'express';
 import {
   BadRequestException,
   Body,
   Controller,
   Delete,
   Get,
+  NotFoundException,
   Param,
   Patch,
   Post,
   Query,
   Req,
   Request,
+  Res,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -29,11 +33,16 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { CreateInspectionDto } from './dto/create-inspection.dto';
 import { CreatePassOrFailedInspectionDto } from './dto/create-pass-failed-inspection.dto';
 import { CreateGroupInspectionDto } from './dto/create-group-inspection.dto';
+import { ApiBody, ApiConsumes } from '@nestjs/swagger';
+import { VoiceService } from 'src/utils/pythonstt.service';
+import path from 'path';
 
 @UseGuards(JwtAuthGuard, PoliciesGuard)
 @Controller('inspection')
 export class InspectionController {
-  constructor(private readonly inspectionService: InspectionService) {}
+  constructor(private readonly inspectionService: InspectionService,
+    private readonly voiceService:VoiceService
+  ) {}
 
   @CheckPolicies((ability) => ability.can(Action.read, Subjects.Inspection))
   @Get('all')

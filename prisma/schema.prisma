@@ -209,6 +209,12 @@ model InspectionSession {
 
 }
 
+enum InspectionStatus {
+  NEW
+  PROCESS
+  ERROR
+}
+
 
 model Inspection {
   id                           Int                            @id @default(autoincrement())
@@ -218,6 +224,8 @@ model Inspection {
   checklistItem                Int
   // result // enum[pass, fail, not_checked
   result                       InspectionResult               @default(null)
+  status          InspectionStatus @default(NEW)
+  audioUrl        String?
   // failure_reason   String?
   // stattion // workstation refernce
   workstation                  Workstation                    @relation(fields: [workstationId], references: [id], name: "inspectionWorkstation")
