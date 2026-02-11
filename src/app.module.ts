@@ -22,6 +22,8 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { InspectionAudioCron } from './inspection-audio-cron/inspection-audio-cron.service';
 import { VoiceModule } from './utils/pythonstt.module';
 import { AnalyticsModule } from './analytics/analytics.module';
+import { MlService } from 'src/utils/pythonTextClassification.service';
+import { ReworkStationModule } from './rework-station/rework-station.module';
 
 @Module({
   imports: [
@@ -42,9 +44,10 @@ import { AnalyticsModule } from './analytics/analytics.module';
     PlantModule,
     VoiceModule,
     ScheduleModule.forRoot(),
-    AnalyticsModule
+    AnalyticsModule,
+    ReworkStationModule
   ],
   controllers: [AppController],
-  providers: [AppService, PrismaService, JwtService, InspectionAudioCron],
+  providers: [AppService, PrismaService, JwtService, MlService,InspectionAudioCron],
 })
 export class AppModule {}

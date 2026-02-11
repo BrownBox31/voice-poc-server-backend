@@ -129,6 +129,14 @@ model InspectionIssueResolution {
   vin                   String
   // resolutionImages      String[]
 
+  reworkStationId       Int                         @default(1)
+  reworkstation         ReworkStationMaster         @relation(fields: [reworkStationId], references: [id])
+
+  defectId              Int                         @default(1)
+  defectmaster          DefectMaster                @relation(fields: [defectId], references: [id])
+
+  confidenceScore       Float?                      @default(0.0)
+
   InspectionResolutionImages   InspectionResolutionImages[]
   InspectionResolutionComments InspectionResolutionComments[]
 
@@ -484,6 +492,7 @@ model Workstation {
   worklineId                  Workline                      @relation(references: [id], fields: [workline])
   workline                    Int
   station_no                  Int? // what worker refer the workstation as
+  station_name                String
   order                       Int
   // active  // enum[yes/no]
   STATUS                      workstationStatus             @default(ACTIVE)
@@ -502,4 +511,25 @@ enum workstationStatus {
   ACTIVE
   INACTIVE
   UNDEFINED
+}
+
+model ReworkStationMaster {
+  id                   Int             @id @default(autoincrement())
+  reworkStationName    String
+  createdAt            DateTime        
+  updatedAt            DateTime?
+ 
+  defects              DefectMaster[]
+  InspectionIssueResolution               InspectionIssueResolution[]
+}
+
+model DefectMaster {
+  id                Int                   @id @default(autoincrement())
+  defectName        String
+  reworkStationId   Int                   @default(0)
+  createdAt         DateTime            
+  updatedAt         DateTime?
+ 
+  reworkstation     ReworkStationMaster   @relation(fields: [reworkStationId], references: [id])
+  InspectionIssueResolution               InspectionIssueResolution[]
 }

@@ -26,6 +26,7 @@ import { Request as ExpressRequest } from 'express';
 import { CreateResolutionTrailDto } from './dto/create-resolution-trail.dto';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import { CreateResolutionDto } from './dto/create-resolution.dto';
+import { UpdateCommentDto } from './dto/update-comment.dto';
 
 @UseGuards(JwtAuthGuard, PoliciesGuard)
 @Controller('resolution')
@@ -140,6 +141,36 @@ export class ResolutionController {
 async deleteIssue(@Param('id') id: string) {
   return this.resolutionService.softDeleteIssue(Number(id));
 }
+
+@Patch('issue/:inspectionIssueId/comment')
+updateCommentByIssue(
+  @Param('inspectionIssueId') inspectionIssueId: string,
+  @Body() dto: UpdateCommentDto,
+ // @Request() req: Request,
+) {
+  return this.resolutionService.updateCommentByInspectionIssueId(
+    Number(inspectionIssueId),
+    dto
+  );
+}
+
+@Patch('issues/:id/rework-station')
+updateReworkStation(
+  @Param('id') id: string,
+  @Body('reworkStationId') reworkStationId: number,
+  @Request() req: ExpressRequest,
+) {
+  if (!reworkStationId) {
+    throw new BadRequestException('reworkStationId is required');
+  }
+
+  return this.resolutionService.updateReworkStation(
+    Number(id),
+    Number(reworkStationId),
+    req,
+  );
+}
+
 
 
   @CheckPolicies((ability) => ability.can(Action.read, Subjects.Inspection))

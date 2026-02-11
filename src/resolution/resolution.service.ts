@@ -10,10 +10,14 @@ import { Request as ExpressRequest } from 'express';
 import { CommentType, InspectionIssueStatus } from '@prisma/client';
 import { CreateResolutionTrailDto } from './dto/create-resolution-trail.dto';
 import { CreateResolutionDto } from './dto/create-resolution.dto';
+import { UpdateCommentDto } from './dto/update-comment.dto';
+import { MlService } from 'src/utils/pythonTextClassification.service';
 
 @Injectable()
 export class ResolutionService {
-  constructor(private prismaService: PrismaService) { }
+  constructor(private prismaService: PrismaService,
+    private readonly mlService: MlService,
+  ) { }
 
   async createResolutionTrail(
     dto: CreateResolutionTrailDto,
@@ -177,71 +181,81 @@ export class ResolutionService {
   //   return result;
   // }
   async createIssueWithComment(
-  dto: CreateResolutionDto,
-  req: ExpressRequest,
-) {
-  const user: any = req.user;
-  if (!user) throw new UnauthorizedException('User not found');
+    dto: CreateResolutionDto,
+    req: ExpressRequest,
+  ) {
+    const user: any = req.user;
+    if (!user) throw new UnauthorizedException('User not found');
 
-  const inspectionId = Number(dto.inspectionId);
+    const inspectionId = Number(dto.inspectionId);
 
-  const inspection = await this.prismaService.inspection.findUnique({
-    where: { id: inspectionId },
-    select: { id: true, vin: true },
-  });
-
-  if (!inspection) throw new NotFoundException('Inspection not found');
-
-  const result = await this.prismaService.$transaction(async (tx) => {
-    // 1️⃣ Create Issue
-    const newIssue = await tx.inspectionIssueResolution.create({
-      data: {
-        inspectionId,
-        status: InspectionIssueStatus.OPEN, // 👈 new issue always OPEN
-        vin: dto.vin,
-        issueDescription: dto.issueDescription ?? '',
-        createdBy: user.id,
-        createdAt: new Date(),
-      },
-    });
-
-    // 2️⃣ Recalculate inspection result
-    const issues = await tx.inspectionIssueResolution.findMany({
-      where: {
-        inspectionId,
-        deletedAt: null,
-      },
-      select: { status: true },
-    });
-
-    const results = issues.map((i) =>
-      this.mapIssueStatusToResult(i.status),
-    );
-
-    let overall: 'PASS' | 'FAIL' | 'UNDER_PROGRESS';
-
-    if (results.every(r => r === 'PASS')) {
-      overall = 'PASS';
-    } else if (results.some(r => r === 'FAIL')) {
-      overall = 'FAIL';
-    } else {
-      overall = 'UNDER_PROGRESS';
-    }
-
-    await tx.inspection.update({
+    const inspection = await this.prismaService.inspection.findUnique({
       where: { id: inspectionId },
-      data: {
-        result: overall,
-        updatedBy: user.id,
-        updatedAt: new Date(),
-      },
+      select: { id: true, vin: true },
     });
 
-    return { newIssue };
-  });
+    if (!inspection) throw new NotFoundException('Inspection not found');
 
-  return result;
-}
+    const result = await this.prismaService.$transaction(async (tx) => {
+      //--- NEW: Call ML service before creating issue ---
+      const mlOutput = await this.mlService.predict(dto.issueDescription ?? '');
+      console.log("ML Output:", mlOutput);
+
+      const bestResult = mlOutput?.results?.[0] ?? null;
+      console.log("Best ML Result:", bestResult);
+      // ---------------------------------------------
+      // 1️⃣ Create Issue
+      const newIssue = await tx.inspectionIssueResolution.create({
+        data: {
+          inspectionId,
+          status: InspectionIssueStatus.OPEN, //  new issue always OPEN
+          vin: dto.vin,
+          issueDescription: dto.issueDescription ?? '',
+          reworkStationId: bestResult?.station_id ?? null,
+          defectId: bestResult?.defect_id ?? null,
+          confidenceScore: bestResult?.confidence ?? null,
+          createdBy: user.id,
+          createdAt: new Date(),
+        },
+      });
+
+      // 2️⃣ Recalculate inspection result
+      const issues = await tx.inspectionIssueResolution.findMany({
+        where: {
+          inspectionId,
+          deletedAt: null,
+        },
+        select: { status: true },
+      });
+
+      const results = issues.map((i) =>
+        this.mapIssueStatusToResult(i.status),
+      );
+
+      let overall: 'PASS' | 'FAIL' | 'UNDER_PROGRESS';
+
+      if (results.every(r => r === 'PASS')) {
+        overall = 'PASS';
+      } else if (results.some(r => r === 'FAIL')) {
+        overall = 'FAIL';
+      } else {
+        overall = 'UNDER_PROGRESS';
+      }
+
+      await tx.inspection.update({
+        where: { id: inspectionId },
+        data: {
+          result: overall,
+          updatedBy: user.id,
+          updatedAt: new Date(),
+        },
+      });
+
+      return { newIssue };
+    });
+
+    return result;
+  }
 
 
 
@@ -289,76 +303,107 @@ export class ResolutionService {
     console.log('vinissues', vinIssues);
     return vinIssues;
   }
+  async findIssuesForvinV2(vin: string, take: number, skip: number) {
 
- async findIssuesForvinV2(vin: string, take: number, skip: number) {
-    // const vinIssues =
-    //   await this.prismaService.inspectionIssueResolution.findMany({
-    //     skip: skip,
-    //     take: take,
-    //     where: {
-    //       vin: vin,
-    //     },
-    //     select: {
-    //       id: true,
-    //       // inspectionId: true,
-    //       status: true,
-    //       vin: true,
-    //       issueDescription: true,
-    //     },
-    //   });
-   const vinIssues = await this.prismaService.inspectionIssueResolution.findMany({
-  skip,
-  take,
-  where: { vin, deletedAt: null },
-  select: {
-    id: true,
-    status: true,
-    vin: true,
-    issueDescription: true,
-    createdAt: true,
+    const vinIssues = await this.prismaService.inspectionIssueResolution.findMany({
+      where: { vin, deletedAt: null },
+      orderBy: { createdAt: 'desc' },
 
-    inspectionId: true, 
-    Inspection: {
       select: {
         id: true,
-        audioUrl: true, 
-        session: {
+        vin: true,
+        status: true,
+        issueDescription: true,
+        createdAt: true,
+        inspectionId: true,
+        confidenceScore: true,
+
+        reworkstation: {
           select: {
-            sessionNumber: true,
+            id: true,
+            reworkStationName: true,
+          },
+        },
+
+        defectmaster: {
+          select: {
+            id: true,
+            defectName: true,
+          },
+        },
+
+        Inspection: {
+          select: {
+            id: true,
+            audioUrl: true,
+            workstationId: true,
+
+            workstation: {
+              select: {
+                id: true,
+                station_name: true,
+              },
+            },
+
+            session: {
+              select: {
+                sessionNumber: true,
+              },
+            },
+
+            checklistItemId: {
+              select: {
+                id: true,
+                item_name: true,
+                view: true,
+                group: true,
+              },
+            },
+          },
+        },
+
+        createdByUserId: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+          },
+        },
+
+        InspectionResolutionComments: {
+          select: {
+            voiceClipUrl: true,
+            comment: true,
+            type: true,
           },
         },
       },
-    },
+    });
 
-    // 👁 CHECKLIST (view via checklistItem column)
-    // Checklist: {
-    //   select: {
-    //     view: true, // ✅ ADDED
-    //   },
-    // },
-
-    createdByUserId: {
-      select: {
-        id: true,
-        firstName: true,
-        lastName: true,
-      },
-    },
-
-    InspectionResolutionComments: {
-      select: {
-        voiceClipUrl: true,
-        comment: true,
-        type: true,
-      },
-    },
-  },
-});
-
-
+    // ----------------------------------------------------
+    // STEP 1 — Get LATEST denoised audio for THIS VIN
+    // ----------------------------------------------------
+    const latestVinDenoisedClip =
+      vinIssues
+        .flatMap(i => i.InspectionResolutionComments || [])
+        .find(
+          c =>
+            c.type === 'GENERATED_INSPECTION_COMMENT'
+        )?.voiceClipUrl ?? null;
 
     const transformed = vinIssues.reduce(
       (acc, issue) => {
+
+        let latestDenoisedClip =
+          issue.InspectionResolutionComments?.find(
+            (c) =>
+              c.type === 'GENERATED_INSPECTION_COMMENT'
+          )?.voiceClipUrl ?? null;
+
+        if (!latestDenoisedClip) {
+          latestDenoisedClip = latestVinDenoisedClip;
+        }
+
         let vinGroup = acc.find((g) => g.vin === issue.vin);
 
         if (!vinGroup) {
@@ -367,17 +412,46 @@ export class ResolutionService {
         }
 
         vinGroup.issues.push({
-          inspectionId: issue.inspectionId ?? issue.Inspection?.id ?? 0, // real inspectionId
-          // inspectionSessionNumber: issue.Inspection?.session?.sessionNumber ?? 0, 
+          inspectionId: issue.inspectionId ?? issue.Inspection?.id ?? null,
+
+          // ORIGINAL audio
           audioUrl: issue.Inspection?.audioUrl ?? null,
+
+          // FINAL resolved denoised audio (issue-specific or VIN-level)
+          denoisedAudioUrl: latestDenoisedClip,
+
           issueId: issue.id,
           createdAt: issue.createdAt,
           createdByUser: issue.createdByUserId,
           issueDescription: issue.issueDescription,
           status: issue.status,
-          inspectionResolutionComments: issue.InspectionResolutionComments,
-        });
+          workstationId:
+            issue.Inspection?.workstationId ?? null,
 
+          workstationName:
+            issue.Inspection?.workstation?.station_name ?? null,
+
+          checklistView:
+            issue.Inspection?.checklistItemId?.view ?? null,
+
+          checklistItemName:
+            issue.Inspection?.checklistItemId?.item_name ?? null,
+
+          checklistGroup:
+            issue.Inspection?.checklistItemId?.group ?? null,
+
+          reworkStationId: issue.reworkstation?.id ?? null,
+          reworkStationName:
+            issue.reworkstation?.reworkStationName ?? null,
+
+          defectId: issue.defectmaster?.id ?? null,
+          defectName: issue.defectmaster?.defectName ?? null,
+
+          confidenceScore: issue.confidenceScore ?? null,
+
+          inspectionResolutionComments:
+            issue.InspectionResolutionComments,
+        });
 
         return acc;
       },
@@ -386,6 +460,9 @@ export class ResolutionService {
         issues: {
           inspectionId: number | null;
           audioUrl: string | null;
+          denoisedAudioUrl: string | null;
+          workstationId: number | null;
+          workstationName: string | null;
           issueId: number;
           createdAt: Date;
           createdByUser: {
@@ -395,6 +472,14 @@ export class ResolutionService {
           };
           issueDescription: string;
           status: string;
+          checklistView: string | null;
+          checklistItemName: string | null;
+          checklistGroup: string | null;
+          reworkStationId: number | null;
+          reworkStationName: string | null;
+          defectId: number | null;
+          defectName: string | null;
+          confidenceScore: number | null;
           inspectionResolutionComments: {
             voiceClipUrl: string | null;
             comment: string;
@@ -404,12 +489,11 @@ export class ResolutionService {
       }[],
     );
 
-    // if (!vinIssues || (skip === 0 && vinIssues.length === 0)) {
-    //   throw new NotFoundException('no issues exist for given vin');
-    // }
-    // console.log('vinissues', vinIssues);
-    return transformed;
+    // ✅ Pagination AFTER grouping (your original behavior)
+    return transformed.slice(skip, skip + take);
   }
+
+
 
   async update(
     id: number,
@@ -590,77 +674,140 @@ export class ResolutionService {
   }
 
   async softDeleteIssue(id: number) {
-  const existingIssue =
-    await this.prismaService.inspectionIssueResolution.findUnique({
-      where: { id },
-    });
+    const existingIssue =
+      await this.prismaService.inspectionIssueResolution.findUnique({
+        where: { id },
+      });
 
-  if (!existingIssue) {
-    throw new NotFoundException('Issue not found');
-  }
-
-  if (existingIssue.deletedAt) {
-    throw new BadRequestException('Issue already deleted');
-  }
-
-  if (existingIssue.inspectionId === null) {
-    throw new BadRequestException('Inspection ID missing for this issue');
-  }
-
-  // 🔑 IMPORTANT: extract to local const
-  const inspectionId: number = existingIssue.inspectionId;
-
-  return this.prismaService.$transaction(async (tx) => {
-    // 1️⃣ Soft delete issue
-    await tx.inspectionIssueResolution.update({
-      where: { id },
-      data: {
-        deletedAt: new Date(),
-        status: InspectionIssueStatus.CLOSED,
-      },
-    });
-
-    // 2️⃣ Fetch remaining ACTIVE issues
-    const activeIssues = await tx.inspectionIssueResolution.findMany({
-      where: {
-        inspectionId,
-        deletedAt: null,
-      },
-      select: { status: true },
-    });
-
-    // 3️⃣ Calculate inspection result
-    let overall: 'PASS' | 'FAIL' | 'UNDER_PROGRESS';
-
-    if (activeIssues.length === 0) {
-      overall = 'PASS';
-    } else if (
-      activeIssues.some(i => i.status === InspectionIssueStatus.OPEN)
-    ) {
-      overall = 'FAIL';
-    } else if (
-      activeIssues.some(i => i.status === InspectionIssueStatus.ONGOING)
-    ) {
-      overall = 'UNDER_PROGRESS';
-    } else {
-      overall = 'PASS';
+    if (!existingIssue) {
+      throw new NotFoundException('Issue not found');
     }
 
-    // 4️⃣ Update inspection
-    await tx.inspection.update({
-      where: { id: inspectionId },
+    if (existingIssue.deletedAt) {
+      throw new BadRequestException('Issue already deleted');
+    }
+
+    if (existingIssue.inspectionId === null) {
+      throw new BadRequestException('Inspection ID missing for this issue');
+    }
+
+    // 🔑 IMPORTANT: extract to local const
+    const inspectionId: number = existingIssue.inspectionId;
+
+    return this.prismaService.$transaction(async (tx) => {
+      // 1️⃣ Soft delete issue
+      await tx.inspectionIssueResolution.update({
+        where: { id },
+        data: {
+          deletedAt: new Date(),
+          status: InspectionIssueStatus.CLOSED,
+        },
+      });
+
+      // 2️⃣ Fetch remaining ACTIVE issues
+      const activeIssues = await tx.inspectionIssueResolution.findMany({
+        where: {
+          inspectionId,
+          deletedAt: null,
+        },
+        select: { status: true },
+      });
+
+      // 3️⃣ Calculate inspection result
+      let overall: 'PASS' | 'FAIL' | 'UNDER_PROGRESS';
+
+      if (activeIssues.length === 0) {
+        overall = 'PASS';
+      } else if (
+        activeIssues.some(i => i.status === InspectionIssueStatus.OPEN)
+      ) {
+        overall = 'FAIL';
+      } else if (
+        activeIssues.some(i => i.status === InspectionIssueStatus.ONGOING)
+      ) {
+        overall = 'UNDER_PROGRESS';
+      } else {
+        overall = 'PASS';
+      }
+
+      // 4️⃣ Update inspection
+      await tx.inspection.update({
+        where: { id: inspectionId },
+        data: {
+          result: overall,
+          updatedAt: new Date(),
+        },
+      });
+
+      return { success: true, result: overall };
+    });
+  }
+
+
+
+  async updateCommentByInspectionIssueId(
+    inspectionIssueId: number,
+    dto: UpdateCommentDto,
+    // req: ExpressRequest,
+  ) {
+    // const user: any = req.user;
+    // if (!user) throw new UnauthorizedException('User not found');
+
+    // Find latest comment for this issue
+    const latestComment =
+      await this.prismaService.inspectionResolutionComments.findFirst({
+        where: {
+          inspectionIssueId,
+          deletedAt: null,
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+
+    if (!latestComment) {
+      throw new NotFoundException(
+        `No comment found for inspectionIssueId ${inspectionIssueId}`,
+      );
+    }
+
+    // Update that comment
+    return this.prismaService.inspectionResolutionComments.update({
+      where: { id: latestComment.id },
       data: {
-        result: overall,
+        comment: dto.comment,
+        type: "RESOLUTION_COMMENT",
         updatedAt: new Date(),
       },
     });
+  }
 
-    return { success: true, result: overall };
-  });
-}
+  async updateReworkStation(
+    issueId: number,
+    reworkStationId: number,
+    req: ExpressRequest,
+  ) {
+    // Optional: you can get user from req if needed
+    const userId = (req as any).user?.id ?? null;
 
+    // Update issue
+    const updated = await this.prismaService.inspectionIssueResolution.update({
+      where: { id: issueId },
+      data: {
+        reworkStationId,
+        updatedAt: new Date(),
+        updatedBy: userId ?? undefined,
+      },
+      include: {
+        reworkstation: {
+          select: {
+            id: true,
+            reworkStationName: true,
+          },
+        },
+      },
+    });
 
-
+    return updated;
+  }
 
 
   findStatusInEnum(status: string) {
