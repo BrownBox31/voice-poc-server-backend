@@ -256,6 +256,8 @@ model Inspection {
   InspectionIssues             InspectionIssueResolution[]
   InspectionResolutionImages   InspectionResolutionImages[]
   InspectionResolutionComments InspectionResolutionComments[]
+
+  PVInspection                 PVInspection[]
 }
 
 enum InspectionResult {
@@ -425,6 +427,10 @@ model User {
   companyId Company @relation(references:[id], fields:[company])
   company Int
 
+
+  createdPVInspection            PVInspection[]                   @relation("PVInspectionCreated")
+  updatedPVInspection            PVInspection[]                   @relation("PVInspectionUpdated")
+
   @@map("users")
 }
 
@@ -505,6 +511,8 @@ model Workstation {
   updatedBy                   Int?
   Inspection                  Inspection[]                  @relation("inspectionWorkstation")
   WorkstationChecklistItemMap WorkstationChecklistItemMap[]
+  
+  PVInspection                PVInspection[]
 }
 
 enum workstationStatus {
@@ -532,4 +540,23 @@ model DefectMaster {
  
   reworkstation     ReworkStationMaster   @relation(fields: [reworkStationId], references: [id])
   InspectionIssueResolution               InspectionIssueResolution[]
+}
+
+model PVInspection{
+  id                          Int                           @id @default(autoincrement())
+  engineNumber                String
+  material                    String
+  smoke                       Float
+  hcPpm                       Int
+  created_at                  DateTime
+  updated_at                  DateTime?
+  deleted_at                  DateTime?
+  createdByUserId             User                          @relation(references: [id], fields: [createdBy], name: "PVInspectionCreated")
+  createdBy                   Int
+  updatedByUserId             User?                         @relation(references: [id], fields: [updatedBy], name: "PVInspectionUpdated")
+  updatedBy                   Int?
+  inspectionId                Int                       
+  inspection                  Inspection                    @relation(fields: [inspectionId], references: [id])
+  workstationId               Int                       
+  workstation                 Workstation                   @relation(fields: [workstationId], references: [id])
 }
