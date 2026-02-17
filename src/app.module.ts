@@ -24,6 +24,7 @@ import { VoiceModule } from './utils/pythonstt.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { MlService } from 'src/utils/pythonTextClassification.service';
 import { ReworkStationModule } from './rework-station/rework-station.module';
+import { PvinspectionModule } from './pvinspection/pvinspection.module';
 
 @Module({
   imports: [
@@ -45,7 +46,8 @@ import { ReworkStationModule } from './rework-station/rework-station.module';
     VoiceModule,
     ScheduleModule.forRoot(),
     AnalyticsModule,
-    ReworkStationModule
+    ReworkStationModule,
+    PvinspectionModule
   ],
   controllers: [AppController],
   providers: [AppService, PrismaService, JwtService, MlService,InspectionAudioCron],

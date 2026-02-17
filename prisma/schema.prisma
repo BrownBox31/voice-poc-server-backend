@@ -257,7 +257,6 @@ model Inspection {
   InspectionResolutionImages   InspectionResolutionImages[]
   InspectionResolutionComments InspectionResolutionComments[]
 
-  PVInspection                 PVInspection[]
 }
 
 enum InspectionResult {
@@ -511,8 +510,7 @@ model Workstation {
   updatedBy                   Int?
   Inspection                  Inspection[]                  @relation("inspectionWorkstation")
   WorkstationChecklistItemMap WorkstationChecklistItemMap[]
-  
-  PVInspection                PVInspection[]
+
 }
 
 enum workstationStatus {
@@ -555,8 +553,5 @@ model PVInspection{
   createdBy                   Int
   updatedByUserId             User?                         @relation(references: [id], fields: [updatedBy], name: "PVInspectionUpdated")
   updatedBy                   Int?
-  inspectionId                Int                       
-  inspection                  Inspection                    @relation(fields: [inspectionId], references: [id])
-  workstationId               Int                       
-  workstation                 Workstation                   @relation(fields: [workstationId], references: [id])
+  vinNumber                   String                        @unique                                  
 }
