@@ -48,5 +48,11 @@ export class PvinspectionController {
       return error;
     }
   }
+
+  @Get('check/:vin')
+async checkVin(@Param('vin') vin: string) {
+    return this.pvinspectionService.checkVinExists(vin);
+}
+
 }
  

@@ -77,4 +77,30 @@ export class PvinspectionService {
         }
         return pvinspection;
     }
+
+    async checkVinExists(vinNumber: string) {
+    if (!vinNumber) {
+        throw new BadRequestException('VIN number is required');
+    }
+
+    const pvinspection = await this.prisma.pVInspection.findFirst({
+        where: {
+            vinNumber,
+            deleted_at: null, 
+        },
+        select: {
+            id: true,
+            vinNumber: true,
+        },
+    });
+
+    return {
+        exists: !!pvinspection,
+        data: pvinspection || null,
+        message: pvinspection
+            ? `PV Inspection exists for VIN ${vinNumber}`
+            : `PV Inspection does not exist for VIN ${vinNumber}`,
+    };
+}
+
 }
