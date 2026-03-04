@@ -1,0 +1,505 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  // if using prisma-client-js output can be omiited
+  // output then defaults to node_modules directory
+  provider        = "prisma-client-js"
+  // requires correct operatig system in binaryTargets
+  // native automatically performs te selection
+  binaryTargets   = ["native"]
+  // output          = "../../node_modules/.prisma/client"
+  // output = "../src/generated"
+  // multi-file prisma schema(requires preview)
+  // prismaSchemaFolder = "./models"
+  previewFeatures = ["prismaSchemaFolder","postgresqlExtensions"]
+}
+
+datasource db {
+  provider = "postgresql"
+  // url      = env("DATABASE_URL")
+}
+// model Action {
+//   id              Int          @id @default(autoincrement())
+//   name            String       @unique()
+//   permission      Permission[]
+//   createdByUserId User?        @relation(references: [id], fields: [createdBy], name: "actionCreated")
+//   createdBy       Int?
+//   updatedByUserId User?        @relation(references: [id], fields: [updatedBy], name: "actionUpdated")
+//   updatedBy       Int?
+//   deletedByUserId User?        @relation(references: [id], fields: [deletedBy], name: "actionDeleted")
+//   deletedBy       Int?
+// }
+
+model Checklist {
+  id                          Int                           @id @default(autoincrement())
+  item_name                   String
+  description                 String
+  modelId                     Model                         @relation(references: [id], fields: [model])
+  model                       Int
+  view                        ViewDirection                 @default(ALL)
+  parentId                    Int? // optional parentId for child checklists
+  parent                      Checklist?                    @relation("ParentChild", fields: [parentId], references: [id])
+  isParent                    Boolean                       @default(false)
+  group                       String
+  order                       Int                           @default(1)
+  created_at                  DateTime
+  updated_at                  DateTime?
+  deleted_at                  DateTime?
+  createdByUserId             User                          @relation(references: [id], fields: [createdBy], name: "checklistCreated")
+  createdBy                   Int
+  updatedByUserId             User?                         @relation(references: [id], fields: [updatedBy], name: "checklistUpdated")
+  updatedBy                   Int?
+  WorkstationChecklistItemMap WorkstationChecklistItemMap[]
+  Inspection                  Inspection[]
+  checklistId                 Int?
+  xCord                       Float?                        @default(0) //TODO: find if float is suitable or other numeric type is required
+  yCord                       Float?                        @default(0)
+  // Back-relation for child items (optional field)
+  childItems Checklist[] @relation("ParentChild")
+}
+
+enum ViewDirection {
+  LEFT
+  RIGHT
+  TOP
+  BOTTOM
+  FRONT
+  BACK
+  ALL
+}
+
+model Company {
+id Int @id @default(autoincrement())
+name String
+display_name String @default("placehoder")
+address String
+description String
+created_at       DateTime
+updated_at       DateTime?
+deleted_at       DateTime?
+Plant Plant[]
+User User[]
+Model Model[]
+}
+
+model InspectionIssueResolutionTrail {
+  id                           Int                            @id @default(autoincrement())
+  inspectionIssue              InspectionIssueResolution      @relation(references: [id], fields: [inspectionIssueId])
+  inspectionIssueId            Int
+  // actionType
+  description                  String?
+  createdByUserId              User                           @relation(references: [id], fields: [createdBy])
+  createdBy                    Int
+  // attachmenturl
+  // voiceClipUrl
+  createdAt                    DateTime
+  updatedAt                    DateTime?
+  inspectionResolutionImages   InspectionResolutionImages[]
+  inspectionResolutionComments InspectionResolutionComments[]
+}
+
+// should contain an FK to checklist item against which
+// issue has been logged.
+// rest of issue resolution steps should be held in this table only
+
+model InspectionIssueResolution {
+  id                    Int                         @id @default(autoincrement())
+  Inspection            Inspection?                  @relation(references: [id], fields: [inspectionId])
+  inspectionId          Int?
+  // status                String                      @default("open")
+  status                InspectionIssueStatus       @default(OPEN)
+  issueImages           String[]
+  issueDescription      String
+  // comments              String? // maybe comments can be seperated into a differente schema altogether
+  createdAt             DateTime
+  updatedAt             DateTime?
+  deletedAt             DateTime?
+  createdByUserId       User                        @relation(references: [id], fields: [createdBy], name: "inspection_issue_created")
+  createdBy             Int
+  updatedByUserId       User?                       @relation(references: [id], fields: [updatedBy], name: "inspection_issue_updated")
+  updatedBy             Int?
+  isParent              Boolean                     @default(false)
+  parent                InspectionIssueResolution?  @relation("ParentChild", fields: [parentId], references: [id])
+  parentId              Int?
+  childInspectionIssues InspectionIssueResolution[] @relation("ParentChild")
+  vin                   String
+  // resolutionImages      String[]
+
+  InspectionResolutionImages   InspectionResolutionImages[]
+  InspectionResolutionComments InspectionResolutionComments[]
+
+  InspectionIssueResolutionTrail InspectionIssueResolutionTrail[]
+}
+
+enum InspectionIssueStatus {
+  OPEN
+  CLOSED
+  ONGOING
+}
+
+model InspectionResolutionComments {
+  id                Int                        @id @default(autoincrement())
+  // inspectionComment
+  inspectionIssue   InspectionIssueResolution? @relation(references: [id], fields: [inspectionIssueId])
+  inspectionIssueId Int?
+  inspection        Inspection?                @relation(references: [id], fields: [inspectionId])
+  inspectionId      Int?
+  createdAt         DateTime
+  updatedAt         DateTime?
+  deletedAt         DateTime?
+  comment           String
+  type              CommentType                @default(null)
+  voiceClipUrl      String?
+  startTime         Float?
+  endTime           Float?
+
+  InspectionIssueResolutionTrail   InspectionIssueResolutionTrail? @relation(fields: [inspectionIssueResolutionTrailId], references: [id])
+  inspectionIssueResolutionTrailId Int?
+}
+
+enum CommentType {
+  INSPECTION_COMMENT
+  GENERATED_INSPECTION_COMMENT
+  RESOLUTION_COMMENT
+  GENERATED_RESOLUTION_COMMENT
+  null
+}
+
+model InspectionResolutionImages {
+  id                Int                        @id @default(autoincrement())
+  inspectionIssue   InspectionIssueResolution? @relation(references: [id], fields: [inspectionIssueId])
+  inspectionIssueId Int?
+  inspection        Inspection?                @relation(references: [id], fields: [inspectionId])
+  inspectionId      Int?
+  createdAt         DateTime
+  updatedAt         DateTime?
+  deletedAt         DateTime?
+  imageUrl          String
+  type              ImageType                  @default(null)
+
+  // InspectionIssueResolutionTrail InspectionIssueResolutionTrail[]
+  InspectionIssueResolutionTrail   InspectionIssueResolutionTrail? @relation(fields: [inspectionIssueResolutionTrailId], references: [id])
+  inspectionIssueResolutionTrailId Int?
+}
+
+enum ImageType {
+  INSPECTIONISSUE
+  RESOLUTION
+  null
+}
+
+model InspectionSession {
+  id              Int          @id @default(autoincrement())
+  vin             String
+  workstationId   Int
+  createdAt       DateTime     @default(now())
+  createdByUserId User         @relation(references: [id], fields: [createdBy], name: "inspectionSessionCreated")
+  createdBy       Int
+  updatedByUserId User?        @relation(references: [id], fields: [updatedBy], name: "inspectionSessionUpdated")
+  updatedBy       Int?
+  updatedAt       DateTime?
+  sessionNumber Int
+  // inspections     Inspection[]  @relation("inspections", name: "inspectionSession")// all checklist items inspected in this run
+  // userId          Int
+  inspection  Inspection[]
+
+}
+
+enum InspectionStatus {
+  NEW
+  PROCESS
+  ERROR
+}
+
+
+model Inspection {
+  id                           Int                            @id @default(autoincrement())
+  vin                          String
+  // check_list item // checlist reference
+  checklistItemId              Checklist                      @relation(references: [id], fields: [checklistItem])
+  checklistItem                Int
+  // result // enum[pass, fail, not_checked
+  result                       InspectionResult               @default(null)
+  status          InspectionStatus @default(NEW)
+  audioUrl        String?
+  // failure_reason   String?
+  // stattion // workstation refernce
+  workstation                  Workstation                    @relation(fields: [workstationId], references: [id], name: "inspectionWorkstation")
+  createdAt                    DateTime
+  updatedAt                    DateTime?
+  deletedAt                    DateTime?
+  createdByUserId              User                           @relation(references: [id], fields: [createdBy], name: "inspectionCreated")
+  createdBy                    Int
+  updatedByUserId              User?                          @relation(references: [id], fields: [updatedBy], name: "inspectionUpdated")
+  updatedBy                    Int?
+  // find out a better way to maintain audit trail
+  // and perform the inspection
+  workstationId                Int
+  User                         User?                          @relation(fields: [userId], references: [id], name: "inspectionPerformed")
+  userId                       Int?
+  // issueImageUrl    String?
+  // issueDescription String?
+  session         InspectionSession @relation( fields: [sessionId], references: [id])
+  sessionId         Int
+  InspectionIssues             InspectionIssueResolution[]
+  InspectionResolutionImages   InspectionResolutionImages[]
+  InspectionResolutionComments InspectionResolutionComments[]
+}
+
+enum InspectionResult {
+  PASS
+  FAIL
+  null
+  UNDER_PROGRESS
+}
+
+
+model ModelImageMap {
+  id       Int    @id @default(autoincrement())
+  modelId  Model  @relation(references: [id], fields: [model], name: "imageModel")
+  model    Int
+  view     String
+  imageUrl String
+}
+
+model ModelVinMap {
+  id              Int       @id @default(autoincrement())
+  vin             String
+  modelId         Model     @relation(references: [id], fields: [model])
+  model           Int
+  production_date DateTime
+  created_at      DateTime
+  updated_at      DateTime?
+  deleted_at      DateTime?
+  // createdById User @relation(references:[id], fields:[cretedBy], name:"modelVinMapCreatedBy")
+  // createdBy // user reference
+  // updatedById User @relation(references:[id], fields:[updatedBy], name:"modelVinMapUpdatedBy")
+  // updatedBy // user reference
+  // deletedById User @relation(references:[id], fields:[deletedBy], name="modelVinMapDeletedBy")
+  // deletedBy // user reference
+}
+
+model Model {
+  id               Int                @id @default(autoincrement())
+  modelCode        String?
+  modelName        String?
+  modelYear        DateTime?
+  modelMaker       String?
+  modelVinMap      ModelVinMap[]
+  created_at       DateTime
+  updated_at       DateTime?
+  deleted_at       DateTime?
+  createdByUserId  User               @relation(references: [id], fields: [createdBy], name: "modelCreated")
+  createdBy        Int
+  updatedByUserId  User?              @relation(references: [id], fields: [updatedBy], name: "modelUpdated")
+  updatedBy        Int?
+  Checklist        Checklist[]
+  workLineModelMap WorklineModelMap[]
+  ModelImageMap    ModelImageMap[]    @relation("imageModel")
+  companyId Company @relation(references: [id], fields:[company])
+  company Int
+}
+
+model Permission {
+  id      Int    @id @default(autoincrement())
+  subject String
+  // conditions Record<string,any>
+  // action   Action @relation(references: [id], fields: [actionId])
+  // actionId Int
+  action  String @default("read")
+  roleId  Role   @relation(references: [id], fields: [role])
+  role    Int
+  // Action   Action? @relation(fields: [actionId], references: [id])
+  // actionId Int?
+}
+
+/**
+ * checklist admin
+ * action admin
+ * inspection admin
+ * model  admin
+ * model_vin_map  admin
+ * permission admin
+ * role admin
+ * role_action_map  admin
+ * user admin
+ * workline admin
+ * workline_model_map admin
+ * workstation  admin
+ * workstation_checklist_item admin
+ */
+/**
+ * 1 create
+ * 2 read
+ * 3 read_all
+ * 4 update
+ * 5 delete
+ */
+
+model Plant {
+id Int @id @default(autoincrement())
+name String
+address String
+description String
+companyId Company @relation(references: [id], fields: [company])
+company Int
+created_at       DateTime
+updated_at       DateTime?
+deleted_at       DateTime?
+workline Workline[] 
+}
+
+model RoleActionMap {
+  id Int @id @default(autoincrement())
+}
+
+model Role {
+  id         Int          @id @default(autoincrement())
+  identifier String       @unique
+  label      String
+  createdAt  DateTime?    @default(now()) @map("created_at")
+  updatedAt  DateTime?    @updatedAt @map("updated_at")
+  // deletedAt  DateTime @map("deleted_at")
+  // created_by // user reference
+  // updated_by // user reference
+  // deleted_by // user reference
+  user       User[]
+  permission Permission[]
+
+  @@map("roles")
+}
+
+
+model User {
+  id                             Int                              @id @default(autoincrement())
+  email                          String                           @unique
+  firstName                      String?                          @map("first_name")
+  lastName                       String?                          @map("last_name")
+  password                       String
+  // phone      Number // find out postgres phone number type
+  role                           Role                             @relation(references: [id], fields: [roleId]) // fk to role
+  // requirs roleId
+  roleId                         Int                              @default(1) // relations scaler field (used in relation attribute mentioned above)
+  createdAt                      DateTime                         @default(now()) @map("created_at")
+  updatedAt                      DateTime?                        @updatedAt @map("updated_at")
+  // deleted_at DateTime @map("deleted_at")
+  // find how to implement soft delete
+  // created_by // self reference
+  // updated_by // self reference
+  // deleted_by // self refernce
+  // createdAction             Action[]                      @relation("actionCreated")
+  // updatedAction             Action[]                      @relation("actionUpdated")
+  // deletedAction             Action[]                      @relation("actionDeleted")
+  createdChecklist               Checklist[]                      @relation("checklistCreated")
+  updatedChecklist               Checklist[]                      @relation("checklistUpdated")
+  createdModel                   Model[]                          @relation("modelCreated")
+  updatedModel                   Model[]                          @relation("modelUpdated")
+  createdInspection              Inspection[]                     @relation("inspectionCreated")
+  updatedInspection              Inspection[]                     @relation("inspectionUpdated")
+  createdWorkline                Workline[]                       @relation("worklineCreated")
+  updatedWorkline                Workline[]                       @relation("worklineUpdated")
+  createdWorkstation             Workstation[]                    @relation("workstationCreated")
+  updatedWorkstation             Workstation[]                    @relation("workstationUpdated")
+  createdWorkstationItemMap      WorkstationChecklistItemMap[]    @relation("workstation_checklist_item_map_created")
+  updatedWorkstationItemMap      WorkstationChecklistItemMap[]    @relation("workstation_checklist_item_map_updated")
+  performedInspection            Inspection[]                     @relation("inspectionPerformed")
+  createdWorklineModelMap        WorklineModelMap[]               @relation("workline_model_map_created")
+  updatedWorklineModelMap        WorklineModelMap[]               @relation("workline_model_map_updated")
+  createdInspectionIssues        InspectionIssueResolution[]      @relation("inspection_issue_created")
+  updatedInspectionIssues        InspectionIssueResolution[]      @relation("inspection_issue_updated")
+  createdInspectionSession       InspectionSession[]              @relation("inspectionSessionCreated")
+  updatedInspectionSession       InspectionSession[]              @relation("inspectionSessionUpdated")
+  InspectionIssueResolutionTrail InspectionIssueResolutionTrail[]
+  companyId Company @relation(references:[id], fields:[company])
+  company Int
+
+  @@map("users")
+}
+
+model WorklineModelMap {
+  id              Int       @id @default(autoincrement())
+  worklineId      Workline  @relation(references: [id], fields: [workline], name: "worklineModel")
+  workline        Int
+  modelId         Model?    @relation(references: [id], fields: [model])
+  model           Int?
+  activeDay       DateTime
+  createdAt       DateTime
+  updatedAt       DateTime?
+  // deleted_at DateTime? // find out how to handle deletedAt and deletedBy meta fieldsc
+  createdByUserId User      @relation(references: [id], fields: [createdBy], name: "workline_model_map_created")
+  createdBy       Int
+  updatedByuserId User?     @relation(references: [id], fields: [updatedBy], name: "workline_model_map_updated")
+  updatedBy       Int?
+}
+
+model Workline {
+  id               Int                @id @default(autoincrement())
+  line_no          Int
+  line_name        String?
+  description      String?
+  active           worklineStatus     @default(ACTIVE)
+  created_at       DateTime
+  updated_at       DateTime?
+  deleted_at       DateTime?
+  createdByUserId  User?              @relation(references: [id], fields: [createdBy], name: "worklineCreated")
+  createdBy        Int?
+  updatedByUserId  User?              @relation(references: [id], fields: [updatedBy], name: "worklineUpdated")
+  updatedBy        Int?
+  // deleted_by // user reference
+  workLineModelMap WorklineModelMap[] @relation("worklineModel")
+  Workstation      Workstation[]
+  plantId Plant @relation(references: [id], fields: [plant])
+  plant             Int   @default(1)
+}
+
+enum worklineStatus {
+  ACTIVE
+  INACTIVE
+  UNDEFINED
+}
+
+model WorkstationChecklistItemMap {
+  id              Int         @id @default(autoincrement())
+  // checklist_item // checklist reference
+  workstationId   Workstation @relation(references: [id], fields: [workstation])
+  workstation     Int
+  checklistItemId Checklist   @relation(references: [id], fields: [checklistItem])
+  checklistItem   Int
+  created_at      DateTime
+  updated_at      DateTime?
+  deleted_at      DateTime?
+  createdByUserId User        @relation(references: [id], fields: [createdBy], name: "workstation_checklist_item_map_created")
+  createdBy       Int
+  updatedByUsrId  User?       @relation(references: [id], fields: [updatedBy], name: "workstation_checklist_item_map_updated")
+  updatedBy       Int?
+}
+
+model Workstation {
+  id                          Int                           @id @default(autoincrement())
+  // workline            // workline referece
+  worklineId                  Workline                      @relation(references: [id], fields: [workline])
+  workline                    Int
+  station_no                  Int? // what worker refer the workstation as
+  order                       Int
+  // active  // enum[yes/no]
+  STATUS                      workstationStatus             @default(ACTIVE)
+  created_at                  DateTime
+  updated_at                  DateTime?
+  deleted_at                  DateTime?
+  createdByUserId             User                          @relation(references: [id], fields: [createdBy], name: "workstationCreated")
+  createdBy                   Int
+  updatedByUserId             User?                         @relation(references: [id], fields: [updatedBy], name: "workstationUpdated")
+  updatedBy                   Int?
+  Inspection                  Inspection[]                  @relation("inspectionWorkstation")
+  WorkstationChecklistItemMap WorkstationChecklistItemMap[]
+}
+
+enum workstationStatus {
+  ACTIVE
+  INACTIVE
+  UNDEFINED
+}

@@ -1,0 +1,12 @@
+model Plant {
+id Int @id @default(autoincrement())
+name String
+address String
+description String
+companyId Company @relation(references: [id], fields: [company])
+company Int
+created_at       DateTime
+updated_at       DateTime?
+deleted_at       DateTime?
+workline Workline[] 
+}

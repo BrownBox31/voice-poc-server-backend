@@ -1,0 +1,7 @@
+model ModelImageMap {
+  id       Int    @id @default(autoincrement())
+  modelId  Model  @relation(references: [id], fields: [model], name: "imageModel")
+  model    Int
+  view     String
+  imageUrl String
+}

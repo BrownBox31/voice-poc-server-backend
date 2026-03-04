@@ -1,0 +1,15 @@
+model InspectionIssueResolutionTrail {
+  id                           Int                            @id @default(autoincrement())
+  inspectionIssue              InspectionIssueResolution      @relation(references: [id], fields: [inspectionIssueId])
+  inspectionIssueId            Int
+  // actionType
+  description                  String?
+  createdByUserId              User                           @relation(references: [id], fields: [createdBy])
+  createdBy                    Int
+  // attachmenturl
+  // voiceClipUrl
+  createdAt                    DateTime
+  updatedAt                    DateTime?
+  inspectionResolutionImages   InspectionResolutionImages[]
+  inspectionResolutionComments InspectionResolutionComments[]
+}

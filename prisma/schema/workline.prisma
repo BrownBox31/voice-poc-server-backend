@@ -1,0 +1,25 @@
+model Workline {
+  id               Int                @id @default(autoincrement())
+  line_no          Int
+  line_name        String?
+  description      String?
+  active           worklineStatus     @default(ACTIVE)
+  created_at       DateTime
+  updated_at       DateTime?
+  deleted_at       DateTime?
+  createdByUserId  User?              @relation(references: [id], fields: [createdBy], name: "worklineCreated")
+  createdBy        Int?
+  updatedByUserId  User?              @relation(references: [id], fields: [updatedBy], name: "worklineUpdated")
+  updatedBy        Int?
+  // deleted_by // user reference
+  workLineModelMap WorklineModelMap[] @relation("worklineModel")
+  Workstation      Workstation[]
+  plantId Plant @relation(references: [id], fields: [plant])
+  plant             Int   @default(1)
+}
+
+enum worklineStatus {
+  ACTIVE
+  INACTIVE
+  UNDEFINED
+}

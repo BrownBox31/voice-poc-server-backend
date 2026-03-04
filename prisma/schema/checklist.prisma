@@ -1,0 +1,37 @@
+model Checklist {
+  id                          Int                           @id @default(autoincrement())
+  item_name                   String
+  description                 String
+  modelId                     Model                         @relation(references: [id], fields: [model])
+  model                       Int
+  view                        ViewDirection                 @default(ALL)
+  parentId                    Int? // optional parentId for child checklists
+  parent                      Checklist?                    @relation("ParentChild", fields: [parentId], references: [id])
+  isParent                    Boolean                       @default(false)
+  group                       String
+  order                       Int                           @default(1)
+  created_at                  DateTime
+  updated_at                  DateTime?
+  deleted_at                  DateTime?
+  createdByUserId             User                          @relation(references: [id], fields: [createdBy], name: "checklistCreated")
+  createdBy                   Int
+  updatedByUserId             User?                         @relation(references: [id], fields: [updatedBy], name: "checklistUpdated")
+  updatedBy                   Int?
+  WorkstationChecklistItemMap WorkstationChecklistItemMap[]
+  Inspection                  Inspection[]
+  checklistId                 Int?
+  xCord                       Float?                        @default(0) //TODO: find if float is suitable or other numeric type is required
+  yCord                       Float?                        @default(0)
+  // Back-relation for child items (optional field)
+  childItems Checklist[] @relation("ParentChild")
+}
+
+enum ViewDirection {
+  LEFT
+  RIGHT
+  TOP
+  BOTTOM
+  FRONT
+  BACK
+  ALL
+}

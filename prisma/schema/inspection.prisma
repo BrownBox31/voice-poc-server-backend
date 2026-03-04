@@ -1,0 +1,38 @@
+model Inspection {
+  id                           Int                            @id @default(autoincrement())
+  vin                          String
+  // check_list item // checlist reference
+  checklistItemId              Checklist                      @relation(references: [id], fields: [checklistItem])
+  checklistItem                Int
+  // result // enum[pass, fail, not_checked
+  result                       InspectionResult               @default(null)
+  // failure_reason   String?
+  // stattion // workstation refernce
+  workstation                  Workstation                    @relation(fields: [workstationId], references: [id], name: "inspectionWorkstation")
+  createdAt                    DateTime
+  updatedAt                    DateTime?
+  deletedAt                    DateTime?
+  createdByUserId              User                           @relation(references: [id], fields: [createdBy], name: "inspectionCreated")
+  createdBy                    Int
+  updatedByUserId              User?                          @relation(references: [id], fields: [updatedBy], name: "inspectionUpdated")
+  updatedBy                    Int?
+  // find out a better way to maintain audit trail
+  // and perform the inspection
+  workstationId                Int
+  User                         User?                          @relation(fields: [userId], references: [id], name: "inspectionPerformed")
+  userId                       Int?
+  // issueImageUrl    String?
+  // issueDescription String?
+  session         InspectionSession @relation( fields: [sessionId], references: [id])
+  sessionId         Int
+  InspectionIssues             InspectionIssueResolution[]
+  InspectionResolutionImages   InspectionResolutionImages[]
+  InspectionResolutionComments InspectionResolutionComments[]
+}
+
+enum InspectionResult {
+  PASS
+  FAIL
+  null
+  UNDER_PROGRESS
+}

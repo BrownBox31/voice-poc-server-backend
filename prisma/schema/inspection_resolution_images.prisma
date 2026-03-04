@@ -1,0 +1,22 @@
+model InspectionResolutionImages {
+  id                Int                        @id @default(autoincrement())
+  inspectionIssue   InspectionIssueResolution? @relation(references: [id], fields: [inspectionIssueId])
+  inspectionIssueId Int?
+  inspection        Inspection?                @relation(references: [id], fields: [inspectionId])
+  inspectionId      Int?
+  createdAt         DateTime
+  updatedAt         DateTime?
+  deletedAt         DateTime?
+  imageUrl          String
+  type              ImageType                  @default(null)
+
+  // InspectionIssueResolutionTrail InspectionIssueResolutionTrail[]
+  InspectionIssueResolutionTrail   InspectionIssueResolutionTrail? @relation(fields: [inspectionIssueResolutionTrailId], references: [id])
+  inspectionIssueResolutionTrailId Int?
+}
+
+enum ImageType {
+  INSPECTIONISSUE
+  RESOLUTION
+  null
+}

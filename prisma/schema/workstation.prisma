@@ -1,0 +1,25 @@
+model Workstation {
+  id                          Int                           @id @default(autoincrement())
+  // workline            // workline referece
+  worklineId                  Workline                      @relation(references: [id], fields: [workline])
+  workline                    Int
+  station_no                  Int? // what worker refer the workstation as
+  order                       Int
+  // active  // enum[yes/no]
+  STATUS                      workstationStatus             @default(ACTIVE)
+  created_at                  DateTime
+  updated_at                  DateTime?
+  deleted_at                  DateTime?
+  createdByUserId             User                          @relation(references: [id], fields: [createdBy], name: "workstationCreated")
+  createdBy                   Int
+  updatedByUserId             User?                         @relation(references: [id], fields: [updatedBy], name: "workstationUpdated")
+  updatedBy                   Int?
+  Inspection                  Inspection[]                  @relation("inspectionWorkstation")
+  WorkstationChecklistItemMap WorkstationChecklistItemMap[]
+}
+
+enum workstationStatus {
+  ACTIVE
+  INACTIVE
+  UNDEFINED
+}
