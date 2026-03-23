@@ -19,7 +19,7 @@ export class InspectionAudioCron {
     private readonly mlService: MlService,
   ) { }
 
-  @Cron('*/40 * * * * *') // every 40 seconds
+  //@Cron('*/40 * * * * *') // every 40 seconds
   async processInspectionAudio() {
     if (this.isRunning) {
       console.log("Cron already running — skipping");
@@ -76,8 +76,8 @@ export class InspectionAudioCron {
         // const issueRegex = /Issue[^\w\s]*\s+(.*?)(?=\s+Issue[^\w\s]*|\s+Rec off\.?$|$)/gi;
         // const issueRegex = /[,.][^\w\s]*\s+(.*?)(?=\s+[,.][^\w\s]*|\s+Rec off\.?$|$)/gi;
         //const issueRegex = /(?:^|[,.])[^\w\s]*\s*([^.,]+?)(?=\s*(?:[,.]|Rec off\.?$|$))/gi;
-        const issueRegex = /(?:Issue|resolve|resolved)[^\w\s]*\s+(?!Rec\s*off\b)(.*?)(?=\s+(?:Issue|resolve|resolved)\b|\s+Rec\s*off\.?$|$)/gi;
-
+        // const issueRegex = /(?:Issue|resolve|resolved)[^\w\s]*\s+(?!Rec\s*off\b)(.*?)(?=\s+(?:Issue|resolve|resolved)\b|\s+Rec\s*off\.?$|$)/gi;
+        const issueRegex = /(?:def\w*|resolv\w*|(?:rec|rek|wreck|rack|break)\s*off)[^\w\s]*\s+(?! (?:rec|rek|wreck|rack|break)\s*off\b)(.*?)(?=\s+(?:def\w*|resolv\w*|(?:rec|rek|wreck|rack|break)\s*off)\b|$)/gi;
 
         let match;
         let index = 1;
@@ -94,15 +94,26 @@ export class InspectionAudioCron {
             .replace(/^[\s.,-]+|[\s.,-]+$/g, '');   // remove . , - from start & end
 
           const fullMatch = match[0].toLowerCase();
+          let source: 'ISSUE' | 'RESOLVE';
+ 
+          if (fullMatch.startsWith('resolv')) {
+            source = 'RESOLVE';
+          } else if (fullMatch.startsWith('def')) {
+            source = 'ISSUE';
+          } else {
+            // fallback (e.g., rec off) → treat as RESOLVE or adjust if needed
+            source = 'RESOLVE';
+          }
 
-          segments.push({
+       segments.push({
             label: `segment-${index++}`,
             startTime: 0,
             endTime: 0,
             transcript: cleanedText,
-            source: fullMatch.startsWith('issue')
-              ? 'ISSUE'
-              : 'RESOLVE'
+            source
+            // source: fullMatch.startsWith('def')
+            //   ? 'ISSUE'
+            //   : 'RESOLVE'
           });
         }
       }

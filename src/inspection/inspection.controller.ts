@@ -45,23 +45,41 @@ export class InspectionController {
   ) {}
 
   @CheckPolicies((ability) => ability.can(Action.read, Subjects.Inspection))
+  // @Get('all')
+  // findAll(@Query() queryParams: Record<string, any>, @Req() req: Request) {
+  //   try {
+  //     let take = 200;
+  //     let skip = 0;
+  //        const search = queryParams.search || '';
+  //     if (queryParams.take) {
+  //       take = Number(queryParams.take);
+  //     }
+  //     if (queryParams.skip) {
+  //       skip = Number(queryParams.skip);
+  //     }
+  //     return this.inspectionService.getAllInspections(skip, take,search);
+  //   } catch (error) {
+  //     console.log('error in find all inspections');
+  //     return error;
+  //   }
+  // }
   @Get('all')
-  findAll(@Query() queryParams: Record<string, any>, @Req() req: Request) {
-    try {
-      let take = 200;
-      let skip = 0;
-      if (queryParams.take) {
-        take = Number(queryParams.take);
-      }
-      if (queryParams.skip) {
-        skip = Number(queryParams.skip);
-      }
-      return this.inspectionService.getAllInspections(skip, take);
-    } catch (error) {
-      console.log('error in find all inspections');
-      return error;
-    }
+findAll(@Query() queryParams: Record<string, any>) {
+  try {
+    const take = queryParams.take ? Number(queryParams.take) : 50;
+    const skip = queryParams.skip ? Number(queryParams.skip) : 0;
+    const search = queryParams.search || '';
+
+    return this.inspectionService.getAllInspections(
+      skip,
+      take,
+      search
+    );
+  } catch (error) {
+    console.log('error in find all inspections', error);
+    throw error;
   }
+}
 
   //
   // @CheckPolicies((ability) => ability.can(Action.create, Subjects.Inspection))

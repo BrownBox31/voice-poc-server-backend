@@ -25,6 +25,7 @@ import { CreatePassOrFailedInspectionDto } from './dto/create-pass-failed-inspec
 import { CreateGroupInspectionDto } from './dto/create-group-inspection.dto';
 import { CreateExpertInspectionDto } from './dto/create-expert-inspection.dto';
 import { VoiceService } from 'src/utils/pythonstt.service';
+import { InspectionAudioProducer } from 'src/inspection-audio/inspection-audio.producer';
 
 @Injectable()
 // TODO: add validation for result enum, presense of workstation and checklistitemmap
@@ -36,7 +37,8 @@ export class InspectionService {
   // voiceService = new VoiceService()
 
   constructor(private prisma: PrismaService,
-    private readonly voiceService: VoiceService
+    private readonly voiceService: VoiceService,
+     private readonly audioProducer: InspectionAudioProducer,
   ) { }
 
   async create(
@@ -947,331 +949,481 @@ export class InspectionService {
   //     },
   //   ); // end transaction
   // }
+  
 
+
+
+
+  // async createPOCInspection(
+  //   createInspectionDto: CreateInspectionDto,
+  //   req: any,
+  //   descriptionAudio: Express.Multer.File,
+  //   denoise: boolean,
+  // ) {
+  //   if (!req.user) throw new UnauthorizedException('User not found in request');
+  //   const user = req.user;
+  //   const { vinNumber, workstationId, view } = createInspectionDto;
+
+  //   if (!vinNumber) throw new BadRequestException('vinNumber is required');
+
+  //   return this.prisma.$transaction(
+  //     async (tx) => {
+  //       try {
+  //         const vinModelExist = await tx.modelVinMap.findFirst({
+  //           where: { vin: vinNumber },
+  //         });
+
+  //         // TODO: remove vin bypass once finalized
+  //         if (!vinModelExist) {
+  //           await tx.modelVinMap.create({
+  //             data: {
+  //               vin: vinNumber,
+  //               model: 1,
+  //               production_date: new Date(),
+  //               created_at: new Date(),
+  //             },
+  //           });
+  //         }
+  //         const lastSession = await tx.inspectionSession.findFirst({
+  //           where: { vin: vinNumber },
+  //           orderBy: { sessionNumber: 'desc' },
+  //           select: { sessionNumber: true },
+  //         });
+
+  //         const nextSessionNumber = lastSession
+  //           ? lastSession.sessionNumber + 1
+  //           : 1;
+
+  //         // 1) Create InspectionSession
+  //         const session = await tx.inspectionSession.create({
+  //           data: {
+  //             vin: vinNumber,
+  //             workstationId: Number(workstationId),
+  //             createdBy: user.id,
+  //             sessionNumber: nextSessionNumber,
+  //           },
+  //         });
+
+  //         // 2) Fetch checklist items for this VIN + view
+  //         const vinModel: any = await tx.modelVinMap.findFirstOrThrow({
+  //           where: { vin: vinNumber },
+  //         });
+
+  //         if (!this.findDirectionInEnum(view.toUpperCase())) {
+  //           throw new BadRequestException(
+  //             "view must be one of 'LEFT', 'RIGHT', 'TOP', 'BOTTOM'",
+  //           );
+  //         }
+
+  //         const viewDir: ViewDirection =
+  //           ViewDirection[view.toUpperCase() as keyof typeof ViewDirection];
+
+  //         const checklistItems: any = await tx.checklist.findMany({
+  //           where: {
+  //             model: vinModel.modelId,
+  //             view: viewDir,
+  //           },
+  //         });
+
+  //         // 4) Upload original audio
+  //         const ext = (
+  //           descriptionAudio.originalname.split('.').pop() || 'wav'
+  //         ).replace(/[^a-z0-9]/gi, '');
+
+  //         let audioBuffer = descriptionAudio.buffer;
+  //         if (denoise) {
+  //           audioBuffer = await runPythonDenoiseFile(
+  //             descriptionAudio.buffer,
+  //             ext,
+  //           );
+  //         }
+
+  //         //const originalKey = `inspections/${vinNumber}/original-${Date.now()}.${ext}`;
+  //         const timestamp = Date.now();
+  //         const originalKey = `inspections/original-${vinNumber}-${timestamp}.${ext}`;
+  //         const uploaded = await this.localUploadService.uploadBuffer(
+  //           originalKey,
+  //           audioBuffer,
+  //         );
+
+  //         const originalUrl = uploaded.url;
+
+  //         // 3) Create Inspection rows under this session
+  //         const inspectionsCreated = [];
+  //         for (const item of checklistItems) {
+  //           const inspection = await tx.inspection.create({
+  //             data: {
+  //               sessionId: session.id,
+  //               checklistItem: item.id,
+  //               result: 'UNDER_PROGRESS',
+  //               createdBy: user.id,
+  //               vin: vinNumber,
+  //               workstationId: Number(workstationId),
+  //               createdAt: new Date(),
+  //               audioUrl: originalUrl,
+  //               status: 'NEW',
+  //             },
+  //           });
+  //           inspectionsCreated.push(inspection);
+  //         }
+
+  //         return {
+  //           sessionId: session.id,
+  //           inspectionsCreated: inspectionsCreated.length,
+  //           originalUrl,
+  //           segments: 0,
+  //           segmentDetails: [],
+  //           // note: 'Transcript empty, inspections auto-marked as PASS',
+  //         };
+
+  //         // example: /uploads/inspections/VIN123/original-123.wav
+
+
+  //         // //5) Transcribe
+  //         // const sttResult = await this.googleSpeech.transcribeAudioBuffer(
+  //         //   audioBuffer,
+  //         //   'en-US',
+  //         // );
+  //         // const { transcript, words } = sttResult;
+
+  //         // // 6) Parse segments
+  //         // const lowerWords = words.map((w) => w.word.toLowerCase());
+  //         // const segments: Array<{
+  //         //   label: string;
+  //         //   startTime: number;
+  //         //   endTime: number;
+  //         //   transcript: string;
+  //         // }> = [];
+  //         // let currentStartIdx: number | null = null;
+
+  //         // for (let i = 0; i < lowerWords.length; i++) {
+  //         //   const w = lowerWords[i].replace(/[^\w]/g, '');
+  //         //   if (w === 'start' || w === 'begin' || w === 'open') {
+  //         //     currentStartIdx = i + 1;
+  //         //   } else if (
+  //         //     (w === 'stop' ||
+  //         //       w === 'end' ||
+  //         //       w === 'finish' ||
+  //         //       w === 'close') &&
+  //         //     currentStartIdx !== null
+  //         //   ) {
+  //         //     const startWord = words[currentStartIdx];
+  //         //     const endWord = words[i];
+  //         //     if (!startWord || !endWord) {
+  //         //       currentStartIdx = null;
+  //         //       continue;
+  //         //     }
+  //         //     const segStart = startWord.startTime;
+  //         //     const segEnd = endWord.endTime;
+  //         //     const segWords = words
+  //         //       .slice(currentStartIdx, i)
+  //         //       .map((x) => x.word)
+  //         //       .join(' ');
+  //         //     segments.push({
+  //         //       label: `segment-${segments.length + 1}`,
+  //         //       startTime: Math.max(0, segStart - 0.15),
+  //         //       endTime: segEnd + 0.15,
+  //         //       transcript: segWords.trim(),
+  //         //     });
+  //         //     currentStartIdx = null;
+  //         //   }
+  //         // }
+
+  //         // if (segments.length === 0) {
+  //         //   segments.push({
+  //         //     label: 'full',
+  //         //     startTime: 0,
+  //         //     endTime: words.length ? words[words.length - 1].endTime + 0.1 : 0,
+  //         //     transcript,
+  //         //   });
+  //         // }
+
+  //         // // 7) Create Issues + Comments under each inspection If no transcript content, mark inspections as PASS
+  //         // if (!transcript || transcript.trim() === '') {
+  //         //   for (const inspection of inspectionsCreated) {
+  //         //     await tx.inspection.update({
+  //         //       where: { id: inspection.id },
+  //         //       data: {
+  //         //         result: 'PASS', // ✅ mark as complete
+  //         //         updatedBy: user.id,
+  //         //         updatedAt: new Date(),
+  //         //       },
+  //         //     });
+  //         //   }
+
+  //         //   return {
+  //         //     sessionId: session.id,
+  //         //     inspectionsCreated: inspectionsCreated.length,
+  //         //     originalUrl,
+  //         //     segments: 0,
+  //         //     segmentDetails: [],
+  //         //     note: 'Transcript empty, inspections auto-marked as PASS',
+  //         //   };
+  //         // }
+
+  //         //new -code -strt
+  //         // 1) Process audio
+  //         // const sttResult = await this.voiceService.processAudio(descriptionAudio);
+
+  //         // // 2) Extract transcript from new STT structure
+  //         // const transcript: string =
+  //         //   sttResult?.result?.processed_result?.output ?? '';
+
+  //         // // 3) Prepare segments array (Issue-based)
+  //         // const segments: Array<{
+  //         //   label: string;
+  //         //   startTime: number;
+  //         //   endTime: number;
+  //         //   transcript: string;
+  //         // }> = [];
+
+  //         // 4) Parse Issue-based segments
+  //         // if (transcript && transcript.trim()) {
+  //         //   const issueRegex = /Issue\s+(.*?)(?=\s+Issue|$)/gi;
+
+  //         //   let match;
+  //         //   let index = 1;
+
+  //         //   while ((match = issueRegex.exec(transcript)) !== null) {
+  //         //     segments.push({
+  //         //       label: `segment-${index++}`,
+  //         //       startTime: 0, // No word-level timing available
+  //         //       endTime: 0,   // Kept for compatibility
+  //         //       transcript: match[1].trim(),
+  //         //     });
+  //         //   }
+  //         // }
+
+  //         // // 5) Fallback: No Issue detected → Full transcript segment
+  //         // if (!segments.length) {
+  //         //   segments.push({
+  //         //     label: 'full',
+  //         //     startTime: 0,
+  //         //     endTime: 0,
+  //         //     transcript: transcript,
+  //         //   });
+  //         // }
+
+  //         // // 6) If transcript empty → mark inspections as PASS
+  //         // if (!transcript || transcript.trim() === '') {
+  //         //   for (const inspection of inspectionsCreated) {
+  //         //     await tx.inspection.update({
+  //         //       where: { id: inspection.id },
+  //         //       data: {
+  //         //         result: 'PASS',
+  //         //         updatedBy: user.id,
+  //         //         updatedAt: new Date(),
+  //         //       },
+  //         //     });
+  //         //   }
+
+  //         //   return {
+  //         //     sessionId: session.id,
+  //         //     inspectionsCreated: inspectionsCreated.length,
+  //         //     originalUrl,
+  //         //     segments: 0,
+  //         //     segmentDetails: [],
+  //         //     note: 'Transcript empty, inspections auto-marked as PASS',
+  //         //   };
+  //         // }
+
+  //         //new-code-end
+
+  //         // // Otherwise → proceed with normal issue/comment creation
+  //         // const createdComments = [];
+  //         // for (const seg of segments) {
+  //         //   const inspection = inspectionsCreated[1]; // ⚠️ <- currently always index 1, might need fix
+  //         //   const issue = await tx.inspectionIssueResolution.create({
+  //         //     data: {
+  //         //       inspectionId: inspection.id,
+  //         //       vin: vinNumber,
+  //         //       issueDescription: seg.transcript || 'auto-generated segment',
+  //         //       createdBy: user.id,
+  //         //       createdAt: new Date(),
+  //         //     },
+  //         //   });
+
+  //         //   const comment = await tx.inspectionResolutionComments.create({
+  //         //     data: {
+  //         //       inspectionIssueId: issue.id,
+  //         //       comment: seg.transcript || '',
+  //         //       type: 'GENERATED_INSPECTION_COMMENT',
+  //         //       voiceClipUrl: originalUrl,
+  //         //       startTime: seg.startTime,
+  //         //       endTime: seg.endTime,
+  //         //       createdAt: new Date(),
+  //         //     },
+  //         //   });
+
+  //         //   createdComments.push({ seg, issue, comment });
+  //         // }
+  //         // return {
+  //         //   sessionId: session.id,
+  //         //   inspectionsCreated: inspectionsCreated.length,
+  //         //   originalUrl,
+  //         //   segments: createdComments.length,
+  //         //   segmentDetails: createdComments.map((c) => ({
+  //         //     label: c.seg.label,
+  //         //     transcript: c.seg.transcript,
+  //         //   })),
+  //         // };
+  //         // }w
+  //       } catch (error) {
+  //         console.error('Error occurred during createPOCInspection', error);
+  //         throw new InternalServerErrorException(
+  //           'An error occurred during the inspection creation process',
+  //         );
+  //       }
+  //     },
+  //     { timeout: 20000 },
+  //   );
+  // }
   async createPOCInspection(
-    createInspectionDto: CreateInspectionDto,
-    req: any,
-    descriptionAudio: Express.Multer.File,
-    denoise: boolean,
-  ) {
-    if (!req.user) throw new UnauthorizedException('User not found in request');
-    const user = req.user;
-    const { vinNumber, workstationId, view } = createInspectionDto;
+  createInspectionDto: CreateInspectionDto,
+  req: any,
+  descriptionAudio: Express.Multer.File,
+  denoise: boolean,
+) {
+  if (!req.user) throw new UnauthorizedException('User not found in request');
+  const user = req.user;
+  const { vinNumber, workstationId, view } = createInspectionDto;
 
-    if (!vinNumber) throw new BadRequestException('vinNumber is required');
+  if (!vinNumber) throw new BadRequestException('vinNumber is required');
 
-    return this.prisma.$transaction(
-      async (tx) => {
-        try {
-          const vinModelExist = await tx.modelVinMap.findFirst({
-            where: { vin: vinNumber },
-          });
+  return this.prisma.$transaction(
+    async (tx) => {
+      try {
+        // ── VIN check ────────────────────────────────────────────────────
+        const vinModelExist = await tx.modelVinMap.findFirst({
+          where: { vin: vinNumber },
+        });
 
-          // TODO: remove vin bypass once finalized
-          if (!vinModelExist) {
-            await tx.modelVinMap.create({
-              data: {
-                vin: vinNumber,
-                model: 1,
-                production_date: new Date(),
-                created_at: new Date(),
-              },
-            });
-          }
-          const lastSession = await tx.inspectionSession.findFirst({
-            where: { vin: vinNumber },
-            orderBy: { sessionNumber: 'desc' },
-            select: { sessionNumber: true },
-          });
-
-          const nextSessionNumber = lastSession
-            ? lastSession.sessionNumber + 1
-            : 1;
-
-          // 1) Create InspectionSession
-          const session = await tx.inspectionSession.create({
+        if (!vinModelExist) {
+          await tx.modelVinMap.create({
             data: {
               vin: vinNumber,
-              workstationId: Number(workstationId),
-              createdBy: user.id,
-              sessionNumber: nextSessionNumber,
+              model: 1,
+              production_date: new Date(),
+              created_at: new Date(),
             },
           });
+        }
 
-          // 2) Fetch checklist items for this VIN + view
-          const vinModel: any = await tx.modelVinMap.findFirstOrThrow({
-            where: { vin: vinNumber },
-          });
+        // ── Session number ────────────────────────────────────────────────
+        const lastSession = await tx.inspectionSession.findFirst({
+          where: { vin: vinNumber },
+          orderBy: { sessionNumber: 'desc' },
+          select: { sessionNumber: true },
+        });
 
-          if (!this.findDirectionInEnum(view.toUpperCase())) {
-            throw new BadRequestException(
-              "view must be one of 'LEFT', 'RIGHT', 'TOP', 'BOTTOM'",
-            );
-          }
+        const nextSessionNumber = lastSession
+          ? lastSession.sessionNumber + 1
+          : 1;
 
-          const viewDir: ViewDirection =
-            ViewDirection[view.toUpperCase() as keyof typeof ViewDirection];
+        // ── Create InspectionSession ──────────────────────────────────────
+        const session = await tx.inspectionSession.create({
+          data: {
+            vin: vinNumber,
+            workstationId: Number(workstationId),
+            createdBy: user.id,
+            sessionNumber: nextSessionNumber,
+          },
+        });
 
-          const checklistItems: any = await tx.checklist.findMany({
-            where: {
-              model: vinModel.modelId,
-              view: viewDir,
-            },
-          });
+        // ── Fetch checklist items ─────────────────────────────────────────
+        const vinModel: any = await tx.modelVinMap.findFirstOrThrow({
+          where: { vin: vinNumber },
+        });
 
-          // 4) Upload original audio
-          const ext = (
-            descriptionAudio.originalname.split('.').pop() || 'wav'
-          ).replace(/[^a-z0-9]/gi, '');
-
-          let audioBuffer = descriptionAudio.buffer;
-          if (denoise) {
-            audioBuffer = await runPythonDenoiseFile(
-              descriptionAudio.buffer,
-              ext,
-            );
-          }
-
-          //const originalKey = `inspections/${vinNumber}/original-${Date.now()}.${ext}`;
-          const timestamp = Date.now();
-          const originalKey = `inspections/original-${vinNumber}-${timestamp}.${ext}`;
-          const uploaded = await this.localUploadService.uploadBuffer(
-            originalKey,
-            audioBuffer,
-          );
-
-          const originalUrl = uploaded.url;
-
-          // 3) Create Inspection rows under this session
-          const inspectionsCreated = [];
-          for (const item of checklistItems) {
-            const inspection = await tx.inspection.create({
-              data: {
-                sessionId: session.id,
-                checklistItem: item.id,
-                result: 'UNDER_PROGRESS',
-                createdBy: user.id,
-                vin: vinNumber,
-                workstationId: Number(workstationId),
-                createdAt: new Date(),
-                audioUrl: originalUrl,
-                status: 'NEW',
-              },
-            });
-            inspectionsCreated.push(inspection);
-          }
-
-          return {
-            sessionId: session.id,
-            inspectionsCreated: inspectionsCreated.length,
-            originalUrl,
-            segments: 0,
-            segmentDetails: [],
-            // note: 'Transcript empty, inspections auto-marked as PASS',
-          };
-
-          // example: /uploads/inspections/VIN123/original-123.wav
-
-
-          // //5) Transcribe
-          // const sttResult = await this.googleSpeech.transcribeAudioBuffer(
-          //   audioBuffer,
-          //   'en-US',
-          // );
-          // const { transcript, words } = sttResult;
-
-          // // 6) Parse segments
-          // const lowerWords = words.map((w) => w.word.toLowerCase());
-          // const segments: Array<{
-          //   label: string;
-          //   startTime: number;
-          //   endTime: number;
-          //   transcript: string;
-          // }> = [];
-          // let currentStartIdx: number | null = null;
-
-          // for (let i = 0; i < lowerWords.length; i++) {
-          //   const w = lowerWords[i].replace(/[^\w]/g, '');
-          //   if (w === 'start' || w === 'begin' || w === 'open') {
-          //     currentStartIdx = i + 1;
-          //   } else if (
-          //     (w === 'stop' ||
-          //       w === 'end' ||
-          //       w === 'finish' ||
-          //       w === 'close') &&
-          //     currentStartIdx !== null
-          //   ) {
-          //     const startWord = words[currentStartIdx];
-          //     const endWord = words[i];
-          //     if (!startWord || !endWord) {
-          //       currentStartIdx = null;
-          //       continue;
-          //     }
-          //     const segStart = startWord.startTime;
-          //     const segEnd = endWord.endTime;
-          //     const segWords = words
-          //       .slice(currentStartIdx, i)
-          //       .map((x) => x.word)
-          //       .join(' ');
-          //     segments.push({
-          //       label: `segment-${segments.length + 1}`,
-          //       startTime: Math.max(0, segStart - 0.15),
-          //       endTime: segEnd + 0.15,
-          //       transcript: segWords.trim(),
-          //     });
-          //     currentStartIdx = null;
-          //   }
-          // }
-
-          // if (segments.length === 0) {
-          //   segments.push({
-          //     label: 'full',
-          //     startTime: 0,
-          //     endTime: words.length ? words[words.length - 1].endTime + 0.1 : 0,
-          //     transcript,
-          //   });
-          // }
-
-          // // 7) Create Issues + Comments under each inspection If no transcript content, mark inspections as PASS
-          // if (!transcript || transcript.trim() === '') {
-          //   for (const inspection of inspectionsCreated) {
-          //     await tx.inspection.update({
-          //       where: { id: inspection.id },
-          //       data: {
-          //         result: 'PASS', // ✅ mark as complete
-          //         updatedBy: user.id,
-          //         updatedAt: new Date(),
-          //       },
-          //     });
-          //   }
-
-          //   return {
-          //     sessionId: session.id,
-          //     inspectionsCreated: inspectionsCreated.length,
-          //     originalUrl,
-          //     segments: 0,
-          //     segmentDetails: [],
-          //     note: 'Transcript empty, inspections auto-marked as PASS',
-          //   };
-          // }
-
-          //new -code -strt
-          // 1) Process audio
-          // const sttResult = await this.voiceService.processAudio(descriptionAudio);
-
-          // // 2) Extract transcript from new STT structure
-          // const transcript: string =
-          //   sttResult?.result?.processed_result?.output ?? '';
-
-          // // 3) Prepare segments array (Issue-based)
-          // const segments: Array<{
-          //   label: string;
-          //   startTime: number;
-          //   endTime: number;
-          //   transcript: string;
-          // }> = [];
-
-          // 4) Parse Issue-based segments
-          // if (transcript && transcript.trim()) {
-          //   const issueRegex = /Issue\s+(.*?)(?=\s+Issue|$)/gi;
-
-          //   let match;
-          //   let index = 1;
-
-          //   while ((match = issueRegex.exec(transcript)) !== null) {
-          //     segments.push({
-          //       label: `segment-${index++}`,
-          //       startTime: 0, // No word-level timing available
-          //       endTime: 0,   // Kept for compatibility
-          //       transcript: match[1].trim(),
-          //     });
-          //   }
-          // }
-
-          // // 5) Fallback: No Issue detected → Full transcript segment
-          // if (!segments.length) {
-          //   segments.push({
-          //     label: 'full',
-          //     startTime: 0,
-          //     endTime: 0,
-          //     transcript: transcript,
-          //   });
-          // }
-
-          // // 6) If transcript empty → mark inspections as PASS
-          // if (!transcript || transcript.trim() === '') {
-          //   for (const inspection of inspectionsCreated) {
-          //     await tx.inspection.update({
-          //       where: { id: inspection.id },
-          //       data: {
-          //         result: 'PASS',
-          //         updatedBy: user.id,
-          //         updatedAt: new Date(),
-          //       },
-          //     });
-          //   }
-
-          //   return {
-          //     sessionId: session.id,
-          //     inspectionsCreated: inspectionsCreated.length,
-          //     originalUrl,
-          //     segments: 0,
-          //     segmentDetails: [],
-          //     note: 'Transcript empty, inspections auto-marked as PASS',
-          //   };
-          // }
-
-          //new-code-end
-
-          // // Otherwise → proceed with normal issue/comment creation
-          // const createdComments = [];
-          // for (const seg of segments) {
-          //   const inspection = inspectionsCreated[1]; // ⚠️ <- currently always index 1, might need fix
-          //   const issue = await tx.inspectionIssueResolution.create({
-          //     data: {
-          //       inspectionId: inspection.id,
-          //       vin: vinNumber,
-          //       issueDescription: seg.transcript || 'auto-generated segment',
-          //       createdBy: user.id,
-          //       createdAt: new Date(),
-          //     },
-          //   });
-
-          //   const comment = await tx.inspectionResolutionComments.create({
-          //     data: {
-          //       inspectionIssueId: issue.id,
-          //       comment: seg.transcript || '',
-          //       type: 'GENERATED_INSPECTION_COMMENT',
-          //       voiceClipUrl: originalUrl,
-          //       startTime: seg.startTime,
-          //       endTime: seg.endTime,
-          //       createdAt: new Date(),
-          //     },
-          //   });
-
-          //   createdComments.push({ seg, issue, comment });
-          // }
-          // return {
-          //   sessionId: session.id,
-          //   inspectionsCreated: inspectionsCreated.length,
-          //   originalUrl,
-          //   segments: createdComments.length,
-          //   segmentDetails: createdComments.map((c) => ({
-          //     label: c.seg.label,
-          //     transcript: c.seg.transcript,
-          //   })),
-          // };
-          // }w
-        } catch (error) {
-          console.error('Error occurred during createPOCInspection', error);
-          throw new InternalServerErrorException(
-            'An error occurred during the inspection creation process',
+        if (!this.findDirectionInEnum(view.toUpperCase())) {
+          throw new BadRequestException(
+            "view must be one of 'LEFT', 'RIGHT', 'TOP', 'BOTTOM'",
           );
         }
-      },
-      { timeout: 20000 },
-    );
-  }
+
+        const viewDir: ViewDirection =
+          ViewDirection[view.toUpperCase() as keyof typeof ViewDirection];
+
+        const checklistItems: any = await tx.checklist.findMany({
+          where: {
+            model: vinModel.modelId,
+            view: viewDir,
+          },
+        });
+
+        // ── Upload audio file ─────────────────────────────────────────────
+        const ext = (
+          descriptionAudio.originalname.split('.').pop() || 'wav'
+        ).replace(/[^a-z0-9]/gi, '');
+
+        let audioBuffer = descriptionAudio.buffer;
+        if (denoise) {
+          audioBuffer = await runPythonDenoiseFile(
+            descriptionAudio.buffer,
+            ext,
+          );
+        }
+
+        const timestamp = Date.now();
+        const originalKey = `inspections/original-${vinNumber}-${timestamp}.${ext}`;
+        const uploaded = await this.localUploadService.uploadBuffer(
+          originalKey,
+          audioBuffer,
+        );
+        const originalUrl = uploaded.url;
+
+        // ── Create Inspection rows (one per checklist item) ───────────────
+        const inspectionsCreated = [];
+        for (const item of checklistItems) {
+          const inspection = await tx.inspection.create({
+            data: {
+              sessionId: session.id,
+              checklistItem: item.id,
+              result: 'UNDER_PROGRESS',
+              createdBy: user.id,
+              vin: vinNumber,
+              workstationId: Number(workstationId),
+              createdAt: new Date(),
+              audioUrl: originalUrl,  // same audio shared across all checklist items
+              status: 'NEW',          // worker picks up status=NEW from Redis
+            },
+          });
+          inspectionsCreated.push(inspection);
+        }
+
+        // ── Enqueue ALL inspections into BullMQ ───────────────────────────
+        // Each checklist item inspection gets its own job in the queue.
+        // The worker processes them in parallel (concurrency: 5).
+        // STT + ML + DB writes all happen async — API returns instantly.
+        for (const inspection of inspectionsCreated) {
+          await this.audioProducer.enqueue({
+            inspectionId: inspection.id,
+            audioUrl: originalUrl,
+            vin: vinNumber,
+            sessionId: session.id,
+          });
+        }
+
+        // ── Return immediately — worker handles STT + ML + issues ─────────
+        return {
+          sessionId: session.id,
+          inspectionsCreated: inspectionsCreated.length,
+          originalUrl,
+          segments: 0,
+          segmentDetails: [],
+          message: `${inspectionsCreated.length} inspection(s) queued for processing`,
+        };
+
+      } catch (error) {
+        console.error('Error occurred during createPOCInspection', error);
+        throw new InternalServerErrorException(
+          'An error occurred during the inspection creation process',
+        );
+      }
+    },
+    { timeout: 20000 },
+  );
+}
 
   async createExpertInspection(
     createExpertInspectionDto: CreateExpertInspectionDto,
@@ -1488,43 +1640,182 @@ export class InspectionService {
   //   );
   //   return results;
   // }
-  async getAllInspections(skip = 0, take = 200) {
-  // Step 1: group by VIN (UNCHANGED)
-  const grouped: any = await this.prisma.inspection.groupBy({
-    by: ['vin'],
-    _count: { id: true },
-    skip,
-    take,
-    orderBy: { _count: { id: 'desc' } },
-  });
+// async getAllInspections(
+//   skip = 0,
+//   take = 50,
+//   sortBy: 'date' | 'vin' = 'date',
+//   order: 'asc' | 'desc' = 'desc',
+//   status?: string,
+//     search?: string
+// ) {
+//   // ✅ Step 1: Get latest inspection per VIN
+//   const latestInspections = await this.prisma.inspection.findMany({
+//  distinct: ['vin'],
+//  orderBy: [
+//       { vin: 'asc' }, // required for distinct
+//       { createdAt: 'desc' }, // latest per VIN
+//     ],
+//     select: {
+//       vin: true,
+//       result: true,
+//       createdAt: true,
+//     },
+//   });
 
-  // Step 2: resolve status for each VIN (LOGIC FIXED)
-  const results = await Promise.all(
-    grouped.map(async (g: any) => {
-      const inspections = await this.prisma.inspection.findMany({
-        where: { vin: g.vin },
-        select: {
-          result: true,
-          createdAt: true,
-        },
-        orderBy: {
-          createdAt: 'asc', // oldest → latest
-        },
-      });
 
-      
-      const latestInspection = inspections.at(-1);
+//   //  Step 2: Filter by status
+//   let filtered = latestInspections;
 
-      return {
-        vin: g.vin,
-        overallStatus: latestInspection?.result ?? null, 
-        inspectionCount: g._count.id,
-        inspectionDate: latestInspection?.createdAt ?? null,
-      };
-    }),
-  );
 
-  return results;
+
+//   if (status) {
+//     filtered = filtered.filter(i => i.result === status);
+//   }
+
+//   // Step 3: SEARCH FILTER (GLOBAL)
+//   if (search && search.trim()) {
+//     const searchLower = search.toLowerCase();
+
+//     filtered = filtered.filter(i =>
+//       i.vin.toLowerCase().includes(searchLower)
+//     );
+//   }
+
+//   // Step 4: GLOBAL SORT (latest first)
+//   filtered.sort((a, b) => {
+//     if (sortBy === 'date') {
+//       return order === 'asc'
+//         ? new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+//         : new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+//     }
+
+
+
+//     if (sortBy === 'vin') {
+//       return order === 'asc'
+//         ? a.vin.localeCompare(b.vin)
+//         : b.vin.localeCompare(a.vin);
+//     }
+
+
+
+//     return 0;
+//   });
+
+
+
+//   // ✅ Step 4: Total count
+//   const total = filtered.length;
+
+
+
+//   // ✅ Step 5: Pagination
+//   const paginated = filtered.slice(skip, skip + take);
+
+
+
+//   // ✅ Step 6: Get inspection count per VIN (NO N+1)
+//   const counts = await this.prisma.inspection.groupBy({
+//     by: ['vin'],
+//     _count: { id: true },
+//   });
+
+
+
+//   const countMap = new Map(
+//     counts.map(c => [c.vin, c._count.id])
+//   );
+
+
+
+//   // ✅ Step 7: Final formatted result
+//   const results = paginated.map(item => ({
+//     vin: item.vin,
+//     overallStatus: item.result,
+//     inspectionDate: item.createdAt,
+//     inspectionCount: countMap.get(item.vin) || 0,
+//   }));
+
+
+
+//   // ✅ Final API response (frontend-friendly)
+//   return {
+//     data: {
+//       inspections: results,
+//       total,
+//     },
+//   };
+// }
+
+async getAllInspections(
+  skip = 0,
+  take = 50,
+  search?: string
+) {
+  let whereClause = `WHERE 1=1`;
+
+  // ✅ Case-sensitive search
+  if (search && search.trim()) {
+    whereClause += ` AND i."vin" LIKE '%${search.trim()}%'`;
+  }
+
+  // ✅ Latest per VIN
+const inspections: any[] = await this.prisma.$queryRawUnsafe(`
+  SELECT *
+  FROM (
+    SELECT DISTINCT ON (i."vin")
+      i."vin",
+      i."result" as "overallStatus",
+      i."createdAt" as "inspectionDate"
+    FROM "Inspection" i
+    ${whereClause}
+    ORDER BY i."vin", i."createdAt" DESC
+  ) sub
+  ORDER BY sub."inspectionDate" DESC
+  LIMIT ${take}
+  OFFSET ${skip}
+`);
+
+  // ✅ Total count
+  const totalResult: any = await this.prisma.$queryRawUnsafe(`
+    SELECT COUNT(DISTINCT i."vin") as count
+    FROM "Inspection" i
+    ${whereClause}
+  `);
+
+  const total = Number(totalResult[0]?.count || 0);
+
+  // ✅ Count per VIN (only current page → fast)
+  const vins = inspections.map(i => `'${i.vin}'`).join(',');
+
+  let countMap = new Map<string, number>();
+
+  if (vins.length > 0) {
+    const counts: any[] = await this.prisma.$queryRawUnsafe(`
+      SELECT "vin", COUNT(*) as count
+      FROM "Inspection"
+      WHERE "vin" IN (${vins})
+      GROUP BY "vin"
+    `);
+
+    countMap = new Map(
+      counts.map(c => [c.vin, Number(c.count)])
+    );
+  }
+
+  const results = inspections.map(i => ({
+    vin: i.vin,
+    overallStatus: i.overallStatus,
+    inspectionDate: i.inspectionDate,
+    inspectionCount: countMap.get(i.vin) || 0,
+  }));
+
+  return {
+    data: {
+      inspections: results,
+      total,
+    },
+  };
 }
 
 
