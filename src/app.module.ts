@@ -16,7 +16,18 @@ import { ResolutionModule } from './resolution/resolution.module';
 import 'reflect-metadata';
 import { WorklineModule } from './workline/workline.module';
 import { WorkstationModule } from './workstation/workstation.module';
-
+import { CompanyModule } from './company/company.module';
+import { PlantModule } from './plant/plant.module';
+import { ScheduleModule } from '@nestjs/schedule';
+import { InspectionAudioCron } from './inspection-audio-cron/inspection-audio-cron.service';
+import { VoiceModule } from './utils/pythonstt.module';
+import { AnalyticsModule } from './analytics/analytics.module';
+import { MlService } from 'src/utils/pythonTextClassification.service';
+import { ReworkStationModule } from './rework-station/rework-station.module';
+import { PvinspectionModule } from './pvinspection/pvinspection.module';
+import { BullModule } from '@nestjs/bullmq';
+import { InspectionAudioModule } from './inspection-audio/inspection-audio.module';
+import { DefectmasterModule } from './defectmaster/defectmaster.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -32,8 +43,34 @@ import { WorkstationModule } from './workstation/workstation.module';
     ResolutionModule,
     WorklineModule,
     WorkstationModule,
+    CompanyModule,
+    PlantModule,
+    VoiceModule,
+    ScheduleModule.forRoot(),
+    AnalyticsModule,
+    ReworkStationModule,
+    PvinspectionModule,
+    DefectmasterModule,
+    // ADD THIS — BullMQ global Redis connection
+    BullModule.forRoot({
+      connection: {
+        host: '127.0.0.1',
+        port:6379,
+        //password: process.env.REDIS_PASSWORD || undefined,
+      },
+    }),
+
+    InspectionAudioModule,
+
+    DefectmasterModule,
   ],
   controllers: [AppController],
-  providers: [AppService, PrismaService, JwtService],
+  providers: [
+    AppService,
+    PrismaService,
+    JwtService,
+    MlService,
+    InspectionAudioCron,
+  ],
 })
 export class AppModule {}

@@ -6,7 +6,10 @@ export class PrismaService extends PrismaClient implements OnModuleInit {
   constructor() {
     // prisma logs
     super({
-      log: ['query', 'info', 'warn', 'error'],
+      adapter: new PrismaPg({
+        connectionString: process.env.DATABASE_URL,
+      }),
+      log: ['info', 'warn', 'error'],
     });
   }
 
