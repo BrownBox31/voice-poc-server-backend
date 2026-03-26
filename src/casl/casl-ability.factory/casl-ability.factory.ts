@@ -26,6 +26,7 @@ export enum Subjects {
   Workstation = 'workstation',
   User = 'user',
   Pvinspection = 'pvinspection',
+  DefectMaster = 'defectmaster',
 }
 
 export type AppAbility = MongoAbility<[Action, Subjects]>;

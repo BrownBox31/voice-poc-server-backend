@@ -430,6 +430,9 @@ model User {
   createdPVInspection            PVInspection[]                   @relation("PVInspectionCreated")
   updatedPVInspection            PVInspection[]                   @relation("PVInspectionUpdated")
 
+  createdDefectMaster            DefectMaster[]                   @relation("DefectMasterCreated") 
+  updatedDefectMaster            DefectMaster[]                   @relation("DefectMasterUpdated")
+  deletedDefectMaster            DefectMaster[]                   @relation("DefectMasterDeleted")
   @@map("users")
 }
 
@@ -530,14 +533,22 @@ model ReworkStationMaster {
 }
 
 model DefectMaster {
-  id                Int                   @id @default(autoincrement())
-  defectName        String
-  reworkStationId   Int                   @default(0)
-  createdAt         DateTime            
-  updatedAt         DateTime?
- 
-  reworkstation     ReworkStationMaster   @relation(fields: [reworkStationId], references: [id])
-  InspectionIssueResolution               InspectionIssueResolution[]
+  id                         Int                            @id @default(autoincrement())
+  defectName                 String
+  reworkStationId            Int                            @default(0)
+  createdAt                  DateTime            
+  updatedAt                  DateTime?
+  deletedAt                  DateTime?
+  isDeleted                  Boolean                        @default(false)
+  mispronouncedWords         String[]
+  createdByUserId             User                          @relation(references: [id], fields: [createdBy], name: "DefectMasterCreated")
+  createdBy                   Int                           @default(1)
+  updatedByUserId             User?                         @relation(references: [id], fields: [updatedBy], name: "DefectMasterUpdated")
+  updatedBy                   Int?                      
+  deletedByUserId             User?                         @relation(references: [id], fields: [deletedBy], name: "DefectMasterDeleted")
+  deletedBy                   Int?
+  reworkstation              ReworkStationMaster            @relation(fields: [reworkStationId], references: [id])
+  InspectionIssueResolution  InspectionIssueResolution[]
 }
 
 model PVInspection{

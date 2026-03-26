@@ -27,6 +27,7 @@ import { ReworkStationModule } from './rework-station/rework-station.module';
 import { PvinspectionModule } from './pvinspection/pvinspection.module';
 import { BullModule } from '@nestjs/bullmq';
 import { InspectionAudioModule } from './inspection-audio/inspection-audio.module';
+import { DefectmasterModule } from './defectmaster/defectmaster.module';
 @Module({
 
   imports: [
@@ -50,6 +51,7 @@ import { InspectionAudioModule } from './inspection-audio/inspection-audio.modul
     AnalyticsModule,
     ReworkStationModule,
     PvinspectionModule,
+    DefectmasterModule,
         // ADD THIS — BullMQ global Redis connection
     BullModule.forRoot({
       connection: {
