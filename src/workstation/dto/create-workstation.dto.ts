@@ -10,6 +10,10 @@ export class CreateWorkstationDto {
   stationNo: number;
 
   @IsNotEmpty()
+  @IsString()
+  stationName: string;
+
+  @IsNotEmpty()
   @IsNumber()
   order: number;
 

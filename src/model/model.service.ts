@@ -11,9 +11,12 @@ import { CreateModelVinMapDto } from './dto/create-model-vin-map.dto';
 import { CreateMultipleModelVinMapDto } from './dto/create-multiple-model-vin-map.dto';
 import { CreateModelChecklistItemMapDto } from './dto/create-model-checklist-item-map.dto';
 // import { WebsocketGateway } from 'src/websocket/websocket.gateway';
+import { S3Service } from '../utils/uploadToS3.service';
 
 @Injectable()
 export class ModelService {
+  s3Service = new S3Service();
+
   constructor(
     private prisma: PrismaService,
     // private websocketGateway: WebsocketGateway,
@@ -25,24 +28,47 @@ export class ModelService {
       throw new UnauthorizedException('User not found in request');
     }
 
-    const newModel = await this.prisma.model.create({
-      data: {
-        modelName: createModelDto.modelName,
-        modelCode: createModelDto.modelCode,
-        modelYear: createModelDto.modelYear,
-        modelMaker: createModelDto.modelMaker,
-        createdBy: user?.id,
-        created_at: new Date(),
-      },
-    });
-    if (!newModel) {
-      throw Error('unable to create model');
+    // console.log("company from token is", user)
+    try {
+      // TODO: find a better way to suport date and
+      //  replace datetime with date or year if possible
+      const isoDate = new Date(createModelDto.modelYear).toISOString();
+      const newModel = await this.prisma.model.create({
+        data: {
+          modelName: createModelDto.modelName,
+          modelCode: createModelDto.modelCode,
+          // modelYear: createModelDto.modelYear,
+          modelYear: isoDate,
+          modelMaker: createModelDto.modelMaker,
+          createdBy: user?.id,
+          created_at: new Date(),
+          company: user.company,
+        },
+      });
+
+      // if (!newModel) {
+      //   throw Error('unable to create model');
+      // }
+      return newModel;
+    } catch (error) {
+      console.log(error);
     }
-    return newModel;
   }
 
-  async findAll(skip: number, take: number) {
-    return await this.prisma.model.findMany({
+  async findAll(companyId: number, skip: number, take: number) {
+    return this.prisma.model.findMany({
+      where: {
+        company: companyId,
+      },
+      include: {
+        createdByUserId: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+          },
+        },
+      },
       skip: skip,
       take: take,
     });
@@ -96,11 +122,17 @@ export class ModelService {
     }
 
     const existingModel = await this.prisma.model.findUnique({
-      where: { id },
+      where: { id: id, company: user.company },
     });
 
     if (!existingModel) {
       throw new NotFoundException('Model with the given ID does not exist');
+    }
+
+    if (existingModel.company != user.company) {
+      throw new UnauthorizedException(
+        'Cannot update a model which does not belong to your company',
+      );
     }
 
     const { modelName, modelCode, modelYear, modelMaker } = updateModelDto;
@@ -197,11 +229,19 @@ export class ModelService {
     // });
     // uploadedImages.push(uploadedImage);
     // }
-    const uploadedImage = await this.prisma.modelImageMap.create({
+    // TODO: images fall under model directory of voice-poc-bucket
+    const imageKey = 'model/' + modelId + items.view;
+    const uploadImage = await this.s3Service.uploadBuffer(
+      imageKey,
+      items.file.buffer,
+      items.file.mimetype,
+    );
+    console.log('items', items);
+    const uploadedImage: any = await this.prisma.modelImageMap.create({
       data: {
         model: Number(modelId),
         view: items.view,
-        imageUrl: 'imageurl',
+        imageUrl: uploadImage.url,
       },
     });
     return uploadedImage;

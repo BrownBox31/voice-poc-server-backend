@@ -21,4 +21,7 @@ export class CreateUserDto {
 
   @IsNumber()
   'roleId': number;
+
+  @IsNumber()
+  'companyId': number;
 }

@@ -33,6 +33,7 @@ export class WorkstationService {
       data: {
         workline: createWorkstationDto.worklineId,
         station_no: createWorkstationDto.stationNo,
+        station_name: createWorkstationDto.stationName,
         order: createWorkstationDto.order,
         STATUS: workstationStat,
         created_at: new Date(),
@@ -42,10 +43,33 @@ export class WorkstationService {
     return newWorkstation;
   }
 
-  async findAll(skip: number, take: number) {
-    return await this.prisma.workstation.findMany({
-      skip: skip,
-      take: take,
+  // async findAll(skip: number, take: number) {
+  //   return await this.prisma.workstation.findMany({
+  //     skip: skip,
+  //     take: take,
+  //   });
+  // }
+
+async findAll(skip: number, take: number) {
+    return this.prisma.workstation.findMany({
+      skip,
+      take,
+      where: {
+        deleted_at: null, // only fetch non-deleted records
+      },
+      select: {
+        id: true,
+        station_no: true,
+        station_name: true,
+        order: true,
+        STATUS: true,
+        workline: true,
+        worklineId: {
+          select: {
+            line_name: true,
+          },
+        },
+      },
     });
   }
 

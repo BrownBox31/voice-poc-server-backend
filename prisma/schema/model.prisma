@@ -15,4 +15,6 @@ model Model {
   Checklist        Checklist[]
   workLineModelMap WorklineModelMap[]
   ModelImageMap    ModelImageMap[]    @relation("imageModel")
+  companyId Company @relation(references: [id], fields:[company])
+  company Int
 }

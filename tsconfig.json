@@ -20,7 +20,19 @@
     "noFallthroughCasesInSwitch": false,
     "typeRoots": [
       "node_modules/@types",
-      "@types"
+      "@types",
+      "src/types"
     ]
-  }
+  },
+
+  "include": [
+    "src/types/",
+    "src/**/*"
+  ],
+  /** type file has to be included manually in
+   * the tsconfig file to be included in built application
+   **/
+  "files": [
+    "src/types/global.d.ts"
+  ]
 }

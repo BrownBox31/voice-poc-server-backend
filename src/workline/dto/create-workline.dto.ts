@@ -32,4 +32,11 @@ export class CreateWorklineDto {
   @IsOptional()
   @IsString()
   active: string;
+
+  /**
+   * plant no
+   * @example 1
+   */
+  @IsNumber()
+  plantNo: number;
 }

@@ -1,0 +1,13 @@
+model Company {
+id Int @id @default(autoincrement())
+name String
+display_name String @default("placehoder")
+address String
+description String
+created_at       DateTime
+updated_at       DateTime?
+deleted_at       DateTime?
+Plant Plant[]
+User User[]
+Model Model[]
+}

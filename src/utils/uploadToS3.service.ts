@@ -5,7 +5,7 @@ import { fromEnv } from '@aws-sdk/credential-providers';
 import { Readable } from 'stream';
 
 const REGION = process.env.AWS_REGION || 'ap-south-1';
-const BUCKET_NAME: string = process.env.AWS_BUCKET_NAME || 'unknown';
+const BUCKET_NAME: string = process.env.AWS_BUCKET_NAME || 'voice-poc-bucket';
 
 @Injectable()
 export class S3Service {

@@ -14,6 +14,8 @@ model Workline {
   // deleted_by // user reference
   workLineModelMap WorklineModelMap[] @relation("worklineModel")
   Workstation      Workstation[]
+  plantId Plant @relation(references: [id], fields: [plant])
+  plant             Int   @default(1)
 }
 
 enum worklineStatus {

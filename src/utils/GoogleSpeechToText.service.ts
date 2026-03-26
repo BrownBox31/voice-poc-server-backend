@@ -44,7 +44,7 @@ export class GoogleSpeechService {
         encoding:
           protos.google.cloud.speech.v1.RecognitionConfig.AudioEncoding
             .LINEAR16, // change if you send different format
-        sample_rate_hertz: Number(process.env.SAMPLE_RATE_HZ),
+        //sample_rate_hertz: Number(process.env.SAMPLE_RATE_HZ),
         languageCode,
         enableWordTimeOffsets: true,
         // model: 'default' // or 'video'/'phone_call' depending on audio
@@ -95,7 +95,7 @@ export class GoogleSpeechService {
     const config: protos.google.cloud.speech.v1.IRecognitionConfig = {
       encoding:
         protos.google.cloud.speech.v1.RecognitionConfig.AudioEncoding.LINEAR16,
-      sampleRateHertz: Number(process.env.SAMPLE_RATE_HZ),
+      //sampleRateHertz: Number(process.env.SAMPLE_RATE_HZ),
       languageCode: languageCode,
       enableWordTimeOffsets: true, // Enable word timestamps
     };
