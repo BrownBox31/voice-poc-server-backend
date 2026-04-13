@@ -32,6 +32,7 @@ export class UserService {
         email: createUserDto.email,
         password: hashedPassword,
         roleId: createUserDto.roleId,
+        company: createUserDto.companyId,
       },
     });
   }
@@ -142,19 +143,20 @@ export class UserService {
         lastName: existingUser.lastName,
         password: existingUser.password,
         roleId: existingUser.roleId,
+        updatedAt: new Date(),
       },
     });
 
     return updatedUser;
   }
 
-  async findIdWithRoleAndPermissions(userId: number): Promise<
-    | ({
-        [x: string]: any;
-      } & reqUser)
-    | null
-  > {
-    const userWithRoleAndPermissions = await this.prisma.user.findUnique({
+  /**
+   *
+   * @param userId
+   * returns: payload in req.user
+   */
+  async findIdWithRoleAndPermissions(userId: number): Promise<reqUser | null> {
+    const userWithRoleAndPermissions: any = await this.prisma.user.findUnique({
       where: {
         id: userId,
       },
@@ -163,7 +165,16 @@ export class UserService {
           include: {
             permission: true,
           },
+          omit: {
+            createdAt: true,
+            updatedAt: true,
+          },
         },
+      },
+      omit: {
+        createdAt: true,
+        updatedAt: true,
+        password: true,
       },
     });
 
@@ -173,5 +184,4 @@ export class UserService {
   remove(id: number) {
     return `This action removes a #${id} user`;
   }
-
 }

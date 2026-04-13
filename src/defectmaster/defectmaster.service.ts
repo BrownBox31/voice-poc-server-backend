@@ -55,7 +55,6 @@ export class DefectmasterService {
       isDeleted: false,
     };
 
-    // 🔍 Add search filter
     if (search) {
       whereCondition.defectName = {
         contains: search,
@@ -74,6 +73,12 @@ export class DefectmasterService {
         mispronouncedWords: true,
         createdAt: true,
         createdBy: true,
+        createdByUserId:{
+          select:{
+            firstName:true,
+            lastName:true,
+          },
+        },
       },
       orderBy: { createdAt: 'desc' },
     });

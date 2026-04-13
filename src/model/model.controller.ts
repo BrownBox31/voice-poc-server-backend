@@ -8,7 +8,7 @@ import {
   Patch,
   Post,
   Query,
-  Request,
+  Request, UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { Request as ExpressRequest } from 'express';
@@ -38,6 +38,11 @@ import { UploadedFiles } from '@nestjs/common';
 export class ModelController {
   constructor(private readonly modelService: ModelService) {}
 
+  /**
+   *
+   * @param createModelDto
+   * @param req
+   */
   @CheckPolicies((ability) => ability.can(Action.create, Subjects.Model))
   @Post('create')
   create(
@@ -48,6 +53,11 @@ export class ModelController {
     return this.modelService.create(createModelDto, req);
   }
 
+  /**
+   *
+   * @param createModelVinMapDto
+   * @param req
+   */
   @CheckPolicies((ability) => ability.can(Action.create, Subjects.ModelVinMap))
   @Post('create-vin-map')
   createVinMap(
@@ -62,6 +72,11 @@ export class ModelController {
     }
   }
 
+  /**
+   *
+   * @param createMultiipleModelVinMapDto
+   * @param req
+   */
   @CheckPolicies((ability) => ability.can(Action.create, Subjects.ModelVinMap))
   @Post('create-multiple-model-vin-map')
   createMultipleModelVinMaps(
@@ -79,11 +94,18 @@ export class ModelController {
     }
   }
 
+  /**
+   *
+   * @param queryParams
+   */
   @CheckPolicies((ability) => ability.can(Action.read, Subjects.Model))
   @Get('all')
-  findAll(@Query() queryParams: Record<string, any>) {
+  findAll(@Query() queryParams: Record<string, any>,
+  @Request() req: ExpressRequest) {
     console.log('inside findAll');
     try {
+      const user = req.user
+      if(!user) throw new UnauthorizedException("user is requried")
       let take = 200;
       let skip = 0;
       if (queryParams.take) {
@@ -92,7 +114,8 @@ export class ModelController {
       if (queryParams.skip) {
         skip = Number(queryParams.skip);
       }
-      return this.modelService.findAll(skip, take);
+      let companyId = user.company;
+      return this.modelService.findAll(companyId, skip, take);
     } catch (error) {
       if (error instanceof NotFoundException) {
         return error;
@@ -100,6 +123,10 @@ export class ModelController {
     }
   }
 
+  /**
+   *
+   * @param queryParams
+   */
   @CheckPolicies((ability) => ability.can(Action.read, Subjects.Model))
   @Get('model-vin-maps/all')
   findAllModelVinMaps(@Query() queryParams: Record<string, any>) {
@@ -128,6 +155,10 @@ export class ModelController {
     }
   }
 
+  /**
+   *
+   * @param id
+   */
   @CheckPolicies((ability) => ability.can(Action.read, Subjects.Model))
   @Get(':id')
   findOne(@Param('id') id: string) {
@@ -140,6 +171,12 @@ export class ModelController {
     }
   }
 
+  /**
+   *
+   * @param id
+   * @param updateModelDto
+   * @param req
+   */
   @CheckPolicies((ability) => ability.can(Action.update, Subjects.Model))
   @Patch(':id')
   update(
@@ -150,70 +187,121 @@ export class ModelController {
     return this.modelService.update(+id, updateModelDto, req);
   }
 
+  /**
+   *
+   * @param id
+   * @param body
+   * @param file
+   * @param req
+   */
+  // @CheckPolicies((ability) => ability.can(Action.create, Subjects.Model))
+  // @Post(':id/images')
+  // // @UseInterceptors(FileInterceptor('images'))
+  // @UseInterceptors(AnyFilesInterceptor())
+  // // @UseInterceptors(FilesInterceptor('items'))
+  // addModelImage(
+  //   @Param('id') id: number,
+  //   @Body() body: any,
+  //   // @UploadedFiles() files: Array<Express.Multer.File>,
+  //   @UploadedFiles() file: Express.Multer.File,
+  //   @Request() req: ExpressRequest,
+  // ) {
+  //   try {
+  //     const items: any[] = [];
+  //     // Iterate over body
+  //     // for (const obj of body.items) {
+  //     //   console.log('object is ', obj);
+  //     //   console.log('object keys are ', Object.keys(obj));
+  //     //   console.log('object values are ', Object.values(obj));
+  //     // }
+  //     // files.forEach((file) => {
+  //     //   const match = file.fieldname.match(/^items\[(\d+)\]\[image\]$/);
+  //     //   if (match) {
+  //     //     const index = parseInt(match[1]);
+  //     //     if (!items[index]) items[index] = {};
+  //     //     items[index].image = file;
+  //     //   }
+  //     // });
+  //     // console.log('items are', items);
+  //     // return 0;
+  //     // body.items.forEach((item: any) => {
+  //     //   console.log('current item is ', item);
+  //     //   // console.log('item keys are', item[0], item[1]);
+  //     //   console.log('item keys are', Object.keys(item));
+  //     //   Object.keys(item).forEach((key) => {
+  //     //     console.log('value of key is ', item[key]);
+  //     //   });
+  //     // });
+  //     // console.log('items are', items);
+  //     //
+  //     // // Then, associate uploaded files with the right index
+  //     // files.forEach((file) => {
+  //     //   const match = file.fieldname.match(/^items\[(\d+)\]\[image\]$/);
+  //     //   if (match) {
+  //     //     const index = parseInt(match[1]);
+  //     //     if (!items[index]) items[index] = {};
+  //     //     items[index].image = file;
+  //     //   }
+  //     // });
+  //
+  //     // TODO: figure out a way to upload multiple files for multipe view direction in a single request
+  //
+  //     console.log('Final items:', body.view);
+  //     const fileObject = {
+  //       view: String,
+  //       file: file,
+  //     };
+  //     const fileUpload: any = Object.create(fileObject);
+  //     fileUpload.view = body.view;
+  //     fileUpload.file = file;
+  //     console.log('fileUpload is ', fileUpload);
+  //     return this.modelService.uploadModelImage(id, fileUpload, req);
+  //   } catch (error) {
+  //     return error;
+  //   }
+  // }
+
   @CheckPolicies((ability) => ability.can(Action.create, Subjects.Model))
   @Post(':id/images')
-  // @UseInterceptors(FileInterceptor('images'))
-  @UseInterceptors(AnyFilesInterceptor())
-  // @UseInterceptors(FilesInterceptor('items'))
-  addModelImage(
+  @UseInterceptors(AnyFilesInterceptor()) // Handle multiple files
+  async addModelImage(
     @Param('id') id: number,
     @Body() body: any,
-    // @UploadedFiles() files: Array<Express.Multer.File>,
-    @UploadedFiles() file: Express.Multer.File,
+    @UploadedFiles() files: Express.Multer.File[], // Access all uploaded files
     @Request() req: ExpressRequest,
   ) {
     try {
-      const items: any[] = [];
-      // Iterate over body
-      // for (const obj of body.items) {
-      //   console.log('object is ', obj);
-      //   console.log('object keys are ', Object.keys(obj));
-      //   console.log('object values are ', Object.values(obj));
-      // }
-      // files.forEach((file) => {
-      //   const match = file.fieldname.match(/^items\[(\d+)\]\[image\]$/);
-      //   if (match) {
-      //     const index = parseInt(match[1]);
-      //     if (!items[index]) items[index] = {};
-      //     items[index].image = file;
-      //   }
-      // });
-      // console.log('items are', items);
-      // return 0;
-      // body.items.forEach((item: any) => {
-      //   console.log('current item is ', item);
-      //   // console.log('item keys are', item[0], item[1]);
-      //   console.log('item keys are', Object.keys(item));
-      //   Object.keys(item).forEach((key) => {
-      //     console.log('value of key is ', item[key]);
-      //   });
-      // });
-      // console.log('items are', items);
-      //
-      // // Then, associate uploaded files with the right index
-      // files.forEach((file) => {
-      //   const match = file.fieldname.match(/^items\[(\d+)\]\[image\]$/);
-      //   if (match) {
-      //     const index = parseInt(match[1]);
-      //     if (!items[index]) items[index] = {};
-      //     items[index].image = file;
-      //   }
-      // });
+      const uploadedImages: any[] = [];
 
-      // TODO: figure out a way to upload multiple files for multipe view direction in a single request
+      files.forEach((file, index) => {
+        const view =
+          body.images && body.images[index] && body.images[index].view;
 
-      console.log('Final items:', body.view);
-      const fileObject = {
-        view: String,
-        file: file,
-      };
-      const fileUpload: any = Object.create(fileObject);
-      fileUpload.view = body.view;
-      fileUpload.file = file;
-      console.log('fileUpload is ', fileUpload);
-      return this.modelService.uploadModelImage(id, fileUpload, req);
+        if (view) {
+          uploadedImages.push({
+            view,
+            file,
+          });
+        } else {
+          console.warn(`No view found for image at index ${index}`);
+        }
+      });
+
+      if (uploadedImages.length > 0) {
+        const uploadResults = await Promise.all(
+          uploadedImages.map(async (imageData) => {
+            const { view, file } = imageData;
+            return this.modelService.uploadModelImage(id, { view, file }, req);
+          }),
+        );
+
+        return { success: true, uploads: uploadResults };
+      } else {
+        throw new Error('No valid images to upload');
+      }
     } catch (error) {
-      return error;
+      console.error('Error in addModelImage:', error);
+      return { success: false, message: error.message };
     }
   }
 

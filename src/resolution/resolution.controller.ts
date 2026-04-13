@@ -25,11 +25,13 @@ import {
 import { Request as ExpressRequest } from 'express';
 import { CreateResolutionTrailDto } from './dto/create-resolution-trail.dto';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import { CreateResolutionDto } from './dto/create-resolution.dto';
+import { UpdateCommentDto } from './dto/update-comment.dto';
 
 @UseGuards(JwtAuthGuard, PoliciesGuard)
 @Controller('resolution')
 export class ResolutionController {
-  constructor(private readonly resolutionService: ResolutionService) {}
+  constructor(private readonly resolutionService: ResolutionService) { }
 
   // TODO: add Resolution as CASL subject
   @CheckPolicies((ability) => ability.can(Action.create, Subjects.Inspection))
@@ -53,6 +55,15 @@ export class ResolutionController {
       files.resolutionAudio,
     );
   }
+
+  @Post('create/issue')
+  createTrailDescriptionOnly(
+  @Body() dto: CreateResolutionDto,
+  @Request() req: ExpressRequest,
+) {
+  return this.resolutionService.createIssueWithComment(dto, req);
+}
+
 
   @Get()
   findAll() {
@@ -121,10 +132,46 @@ export class ResolutionController {
     return this.resolutionService.update(+id, updateResolutionDto, req);
   }
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.resolutionService.remove(+id);
+  // @Delete(':id')
+  // remove(@Param('id') id: string) {
+  //   return this.resolutionService.remove(+id);
+  // }
+
+@Delete(':id')
+async deleteIssue(@Param('id') id: string) {
+  return this.resolutionService.softDeleteIssue(Number(id));
+}
+
+@Patch('issue/:inspectionIssueId/comment')
+updateCommentByIssue(
+  @Param('inspectionIssueId') inspectionIssueId: string,
+  @Body() dto: UpdateCommentDto,
+ // @Request() req: Request,
+) {
+  return this.resolutionService.updateCommentByInspectionIssueId(
+    Number(inspectionIssueId),
+    dto
+  );
+}
+
+@Patch('issues/:id/rework-station')
+updateReworkStation(
+  @Param('id') id: string,
+  @Body('reworkStationId') reworkStationId: number,
+  @Request() req: ExpressRequest,
+) {
+  if (!reworkStationId) {
+    throw new BadRequestException('reworkStationId is required');
   }
+
+  return this.resolutionService.updateReworkStation(
+    Number(id),
+    Number(reworkStationId),
+    req,
+  );
+}
+
+
 
   @CheckPolicies((ability) => ability.can(Action.read, Subjects.Inspection))
   @Get('issues/:id/trail')
@@ -133,3 +180,4 @@ export class ResolutionController {
     return this.resolutionService.fetchIssueTrail(issueNo);
   }
 }
+

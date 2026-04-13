@@ -29,6 +29,7 @@ import { BullModule } from '@nestjs/bullmq';
 import { InspectionAudioModule } from './inspection-audio/inspection-audio.module';
 import { DefectmasterModule } from './defectmaster/defectmaster.module';
 @Module({
+
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
@@ -51,26 +52,18 @@ import { DefectmasterModule } from './defectmaster/defectmaster.module';
     ReworkStationModule,
     PvinspectionModule,
     DefectmasterModule,
-    // ADD THIS — BullMQ global Redis connection
+        // ADD THIS — BullMQ global Redis connection
     BullModule.forRoot({
       connection: {
-        host: '127.0.0.1',
-        port:6379,
-        //password: process.env.REDIS_PASSWORD || undefined,
+        host: process.env.REDIS_HOST || 'localhost',
+        port: Number(process.env.REDIS_PORT) || 6379,
+        password: process.env.REDIS_PASSWORD || undefined,
       },
     }),
 
     InspectionAudioModule,
-
-    DefectmasterModule,
   ],
   controllers: [AppController],
-  providers: [
-    AppService,
-    PrismaService,
-    JwtService,
-    MlService,
-    InspectionAudioCron,
-  ],
+  providers: [AppService, PrismaService, JwtService, MlService,InspectionAudioCron],
 })
 export class AppModule {}

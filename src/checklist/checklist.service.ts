@@ -139,8 +139,8 @@ export class ChecklistService {
    * @param modelId
    * @param view
    */
-  async findOne(vinNumber: string, view?: string) {
-    console.log('modelId', vinNumber);
+  async findOne(modelId: string, view?: string) {
+    console.log('modelId', modelId);
 
     // Handle view logic only if view is provided
     let viewEnum: ViewDirection | undefined;
@@ -156,15 +156,15 @@ export class ChecklistService {
       viewEnum = ViewDirection[viewUpper as keyof typeof ViewDirection];
     }
 
-    const modelVinMap = await this.prisma.modelVinMap.findFirstOrThrow({
-      where: {
-        vin: String(vinNumber),
-      },
-    });
+    // const modelVinMap = await this.prisma.modelVinMap.findFirstOrThrow({
+    //   where: {
+    //     vin: String(vinNumber),
+    //   },
+    // });
 
     // Build `where` clause conditionally
     const checklistWhere: any = {
-      model: modelVinMap.model,
+      model: Number(modelId),
     };
 
     if (viewEnum) {

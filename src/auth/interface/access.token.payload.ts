@@ -3,4 +3,7 @@ export interface AccessTokenPayload {
   email: string;
   role: number;
   workstation?: number | null;
+  companyId: number;
+  roleIdentifier: string;
+  // permissions: any;
 }

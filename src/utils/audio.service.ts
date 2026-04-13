@@ -4,7 +4,6 @@ import { protos, SpeechClient } from '@google-cloud/speech';
 
 @Injectable()
 export class GoogleSpeechService {
-  // private readonly logger = new Logger(GoogleSpeechService.name);
   private storage: Storage;
   private speechClient: SpeechClient;
   private gcsBucketName: string;
@@ -26,7 +25,6 @@ export class GoogleSpeechService {
       metadata: { cacheControl: 'no-cache' },
     });
     const gcsUri = `gs://${this.gcsBucketName}/${destPath}`;
-    // this.logger.log(`Uploaded to GCS: ${gcsUri}`);
     return gcsUri;
   }
 
@@ -85,7 +83,7 @@ export class GoogleSpeechService {
         protos.google.cloud.speech.v1.RecognitionConfig.AudioEncoding.LINEAR16,
       sampleRateHertz: 16000,
       languageCode: languageCode,
-      enableWordTimeOffsets: true, // Enable word timestamps
+      enableWordTimeOffsets: true, // to enable timestamps for words spoken
     };
 
     const request = {
@@ -94,7 +92,6 @@ export class GoogleSpeechService {
     };
 
     try {
-      // Make the transcription request
       const [response]: any = await this.speechClient.recognize(request);
       const transcript = response.results
         .map((result: any) => result.alternatives[0].transcript)
@@ -120,7 +117,6 @@ export class GoogleSpeechService {
 
       return { transcript: transcript.trim(), words };
     } catch (err) {
-      // Log and handle errors
       console.error('Error during transcription:', err);
       throw new Error('Failed to transcribe audio');
     }

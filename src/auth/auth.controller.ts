@@ -1,29 +1,22 @@
 import {
   Controller,
-  Get,
   Post,
   Body,
-  Patch,
-  Param,
-  Delete,
   NotFoundException,
   UnauthorizedException,
+  Get,
+  Request, UseGuards,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import { CreateAuthDto } from './dto/create-auth.dto';
-import { UpdateAuthDto } from './dto/update-auth.dto';
 import { signinDto } from './dto/signinDto';
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { LoginResponse } from './interface/response.login.interface';
+import { Request as ExpressRequest} from 'express';
+import {JwtAuthGuard} from "./guards/jwt.auth.guard";
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
-
-  // @Post()
-  // create(@Body() createAuthDto: CreateAuthDto) {
-  //   return this.authService.create(createAuthDto);
-  // }
 
   @Post('login')
   async signIn(@Body() signInDto: signinDto): Promise<LoginResponse> {
@@ -33,6 +26,7 @@ export class AuthController {
         signInDto.email,
         signInDto.password,
         signInDto.workstation,
+        //   TODO: add companyID if required
       );
     } catch (error) {
       console.log('caught the error', error);
@@ -102,23 +96,14 @@ export class AuthController {
     }
   }
 
-  // @Get()
-  // findAll() {
-  //   return this.authService.findAll();
-  // }
-  //
-  // @Get(':id')
-  // findOne(@Param('id') id: string) {
-  //   return this.authService.findOne(+id);
-  // }
-  //
-  // @Patch(':id')
-  // update(@Param('id') id: string, @Body() updateAuthDto: UpdateAuthDto) {
-  //   return this.authService.update(+id, updateAuthDto);
-  // }
-  //
-  // @Delete(':id')
-  // remove(@Param('id') id: string) {
-  //   return this.authService.remove(+id);
-  // }
+  @UseGuards(JwtAuthGuard)
+  @Get('user-permissions')
+  async userPermissions(
+    @Request() req:ExpressRequest
+  ) : Promise<any> {
+    console.log("inside user-permissions");
+    // TODO: replace with actual service call
+    // return 0
+    return this.authService.getUserPermissions(req);
+  }
 }

@@ -7,10 +7,6 @@ import {
   IsOptional,
 } from 'class-validator';
 class Checklist {
-  // @IsNotEmpty()
-  // @IsNumber()
-  // modelId: number;
-
   @IsNotEmpty()
   @IsString()
   itemName: string;
@@ -31,16 +27,12 @@ class Checklist {
   @IsOptional()
   parentId: number;
 
-  // @IsNotEmpty()
   @IsString()
   group: string;
 
   @IsNotEmpty()
   @IsNumber()
   order: number;
-
-  // @IsNumber()
-  // checklistId: number;
 }
 
 export class CreateChecklistDto {
